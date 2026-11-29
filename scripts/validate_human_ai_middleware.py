@@ -89,12 +89,32 @@ def validate_adapter(adapter: dict[str, Any]) -> list[Finding]:
 
 def validate_request(doc: dict[str, Any], adapters: dict[str, dict[str, Any]] | None = None) -> list[Finding]:
     findings: list[Finding] = []
+    if not isinstance(doc, dict):
+        return [Finding("STRUCTURE", "$", "request must be an object")]
     missing = sorted(REQUIRED_TOP_LEVEL - set(doc))
     if missing:
         findings.append(Finding("TOP_LEVEL_FIELDS", "$", f"missing fields: {missing}"))
         return findings
     if doc.get("schema") != "raf.human-ai.middleware.v1":
         findings.append(Finding("SCHEMA", "$.schema", "schema must be raf.human-ai.middleware.v1"))
+
+    sections = ("intent", "people", "data_boundary", "risk", "ai_lane", "human_lane", "execution", "evidence", "friction")
+    for section in sections:
+        if not isinstance(doc[section], dict):
+            findings.append(Finding("STRUCTURE", "$." + section, "section must be an object"))
+    if findings:
+        return findings
+    for section, field in (("ai_lane", "duties"), ("data_boundary", "categories"),
+                           ("data_boundary", "excluded_fields"), ("data_boundary", "minimized_fields"),
+                           ("human_lane", "reviewers")):
+        values = doc[section].get(field)
+        if not isinstance(values, list) or any(not isinstance(x, str) for x in values):
+            findings.append(Finding("STRUCTURE", "$." + section + "." + field, "string array required"))
+    affected = doc["people"].get("affected_people")
+    if not isinstance(affected, list) or any(not isinstance(x, dict) or type(x.get("count")) is not int or x["count"] < 0 or type(x.get("minor")) is not bool for x in affected):
+        findings.append(Finding("STRUCTURE", "$.people.affected_people", "typed person counts and minor flags required"))
+    if findings:
+        return findings
 
     for path, key, value in walk(doc):
         if key.lower() in FORBIDDEN_SECRET_KEYS and value not in (None, "", False):
@@ -103,16 +123,16 @@ def validate_request(doc: dict[str, Any], adapters: dict[str, dict[str, Any]] | 
     intent = doc["intent"]
     target = intent.get("expected_usefulness_target")
     measured = intent.get("measured_usefulness")
-    if not isinstance(target, (int, float)) or not 0 <= target <= 1:
+    if type(target) not in (int, float) or not 0 <= target <= 1:
         findings.append(Finding("USEFULNESS_TARGET", "$.intent.expected_usefulness_target", "target must be within [0,1]"))
     if measured is not None:
-        if not isinstance(measured, (int, float)) or not 0 <= measured <= 1:
+        if type(measured) not in (int, float) or not 0 <= measured <= 1:
             findings.append(Finding("USEFULNESS_MEASURE", "$.intent.measured_usefulness", "measured usefulness must be null or within [0,1]"))
         elif doc["evidence"].get("state") != "VERIFIED" or not doc["evidence"].get("refs"):
             findings.append(Finding("USEFULNESS_EVIDENCE", "$.intent.measured_usefulness", "measured usefulness requires VERIFIED evidence and refs"))
 
     ai = doc["ai_lane"]
-    if ai.get("may_finalize") or ai.get("may_expand_scope") or ai.get("may_execute"):
+    if any(ai.get(key) is not False for key in ("may_finalize", "may_expand_scope", "may_execute")):
         findings.append(Finding("AI_AUTHORITY", "$.ai_lane", "AI cannot finalize, expand scope, or execute"))
     missing_duties = sorted(REQUIRED_AI_DUTIES - set(ai.get("duties", [])))
     if missing_duties:
@@ -126,6 +146,10 @@ def validate_request(doc: dict[str, Any], adapters: dict[str, dict[str, Any]] | 
     classification = data.get("classification")
     destination = data.get("destination_visibility")
     categories = set(data.get("categories", []))
+    if classification not in ("PUBLIC", "INTERNAL", "PRIVATE", "SENSITIVE", "SECRET") or destination not in ("LOCAL_ONLY", "PRIVATE", "INTERNAL", "PUBLIC"):
+        findings.append(Finding("DATA_BOUNDARY_ENUM", "$.data_boundary", "classification and destination must be known"))
+    if type(data.get("raw_data_export")) is not bool:
+        findings.append(Finding("DATA_BOUNDARY_TYPE", "$.data_boundary.raw_data_export", "boolean required"))
     if classification in {"PRIVATE", "SENSITIVE", "SECRET"} and destination == "PUBLIC":
         findings.append(Finding("PUBLIC_PRIVATE_DATA", "$.data_boundary.destination_visibility", "private/sensitive/secret data cannot be public"))
     if classification in {"SENSITIVE", "SECRET"} and data.get("raw_data_export"):
@@ -140,6 +164,13 @@ def validate_request(doc: dict[str, Any], adapters: dict[str, dict[str, Any]] | 
     human = doc["human_lane"]
     execution = doc["execution"]
     effect = execution.get("effect_class")
+    if effect not in ("READ_ONLY", "NETWORK_READ", "SENSOR_READ", "LOCAL_WRITE", "GIT_WRITE", "NETWORK_WRITE", "PUBLIC_WRITE"):
+        findings.append(Finding("EFFECT_UNKNOWN", "$.execution.effect_class", "unrecognized execution effect"))
+        return findings
+    if risk.get("level") not in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
+        findings.append(Finding("RISK_UNKNOWN", "$.risk.level", "unrecognized risk level"))
+    if human.get("consent_state") in ("DENIED", "REVOKED"):
+        findings.append(Finding("CONSENT_DENIED", "$.human_lane.consent_state", "denied or revoked consent blocks execution"))
     high = risk.get("level") in {"HIGH", "CRITICAL"} or effect in HIGH_EFFECTS or bool(categories & SENSITIVE_CATEGORIES)
     if risk.get("level") == "CRITICAL":
         findings.append(Finding("CRITICAL_BLOCK", "$.risk.level", "critical risk is blocked in-band"))
@@ -163,10 +194,10 @@ def validate_request(doc: dict[str, Any], adapters: dict[str, dict[str, Any]] | 
     if effect in WRITE_EFFECTS:
         if human.get("decision") not in {"APPROVE_BOUNDED", "APPROVE_TWO_STEP"}:
             findings.append(Finding("WRITE_APPROVAL", "$.human_lane.decision", "write action requires bounded or two-step approval"))
-        if not execution.get("dry_run_first"):
+        if execution.get("dry_run_first") is not True:
             findings.append(Finding("DRY_RUN", "$.execution.dry_run_first", "write action must dry-run first"))
         rollback = execution.get("rollback", {})
-        if not rollback.get("available") or not rollback.get("strategy"):
+        if not isinstance(rollback, dict) or rollback.get("available") is not True or not isinstance(rollback.get("strategy"), str) or not rollback["strategy"].strip():
             findings.append(Finding("ROLLBACK", "$.execution.rollback", "write action requires an explicit rollback"))
     if execution.get("irreversible"):
         if human.get("decision") != "APPROVE_TWO_STEP" or len(set(human.get("reviewers", []))) < 2:
@@ -181,7 +212,14 @@ def validate_request(doc: dict[str, Any], adapters: dict[str, dict[str, Any]] | 
             findings.append(Finding("TOKEN_VAZIO_CONTEXT", "$.evidence", "TOKEN_VAZIO requires gap, next step, and reason"))
 
     friction = doc["friction"]
-    if friction.get("current_loop", 0) > friction.get("loop_budget", 0):
+    loop = friction.get("current_loop")
+    budget = friction.get("loop_budget")
+    if type(loop) is not int or type(budget) is not int or not 0 <= loop <= 10 or not 0 <= budget <= 10:
+        findings.append(Finding("LOOP_BUDGET_TYPE", "$.friction", "integer loop and budget in [0,10] required"))
+        return findings
+    if friction.get("stop_on_no_new_evidence") is not True:
+        findings.append(Finding("LOOP_STOP", "$.friction.stop_on_no_new_evidence", "explicit true required"))
+    if loop > budget:
         findings.append(Finding("LOOP_BUDGET", "$.friction.current_loop", "loop budget exceeded"))
     if friction.get("current_loop") == friction.get("loop_budget") and evidence.get("state") == "TOKEN_VAZIO" and not friction.get("stop_on_no_new_evidence"):
         findings.append(Finding("LOOP_STOP", "$.friction.stop_on_no_new_evidence", "must stop when no evidence and loop budget reached"))
