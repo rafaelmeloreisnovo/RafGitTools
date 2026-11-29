@@ -30,6 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rafgittools.ui.theme.RafGitToolsTheme
+import com.rafgittools.sandbox.RuntimeSandbox
+import com.rafgittools.data.github.RepositoryGovernanceReceiptStore
+import androidx.lifecycle.lifecycleScope
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
@@ -46,7 +54,9 @@ import java.util.UUID
  * Android's Storage Access Framework lets the user choose a Drive folder
  * without storing a Google credential or downloading their corpus.
  */
+@AndroidEntryPoint
 class AgentWorkspaceActivity : ComponentActivity() {
+    @Inject lateinit var runtimeReceiptStore: RepositoryGovernanceReceiptStore
     private var pendingExport: String? = null
 
     private val createDocument =
@@ -73,6 +83,8 @@ class AgentWorkspaceActivity : ComponentActivity() {
                 var intent by remember { mutableStateOf("") }
                 var preparedIntent by remember { mutableStateOf("") }
                 var proposedJson by remember { mutableStateOf<String?>(null) }
+                var sandboxBusy by remember { mutableStateOf(false) }
+                var sandboxStatus by remember { mutableStateOf("") }
                 val valid = intent.isNotBlank() &&
                     intent.toByteArray(Charsets.UTF_8).size <= MAX_INTENT_BYTES
                 val readyToExport = proposedJson != null && intent.trim() == preparedIntent
@@ -89,7 +101,7 @@ class AgentWorkspaceActivity : ComponentActivity() {
                             Text("Escreva seu comando", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "A proposta só será exportada depois da sua revisão. " +
-                                    "Nenhum agente ou build será acionado nesta etapa.",
+                                    "Nenhum agente remoto ou build será acionado nesta etapa.",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             OutlinedTextField(
@@ -111,6 +123,29 @@ class AgentWorkspaceActivity : ComponentActivity() {
                                     proposedJson = envelope(preparedIntent)
                                 }
                             ) { Text("Preparar proposta para revisão") }
+                            Text("Sandbox local: RELATIONS 4096 ou XOR deadbeef deadbeef. Nenhum comando shell ou acesso remoto.")
+                            Button(
+                                enabled = valid && !sandboxBusy,
+                                onClick = {
+                                    val request = intent.trim()
+                                    sandboxBusy = true
+                                    sandboxStatus = ""
+                                    lifecycleScope.launch {
+                                        try {
+                                            sandboxStatus = withContext(Dispatchers.IO) {
+                                                runLocalSandbox(request)
+                                            }
+                                        } catch (e: kotlinx.coroutines.CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            sandboxStatus = "BLOCKED: falha no syslog/execução; não há receipt de sucesso confirmado."
+                                        } finally {
+                                            sandboxBusy = false
+                                        }
+                                    }
+                                }
+                            ) { Text("Executar sandbox local e registrar syslog") }
+                            if (sandboxStatus.isNotEmpty()) Text(sandboxStatus)
                             proposedJson?.let { proposal ->
                                 Text("Estado: PENDING_HUMAN / NOT_EXECUTED")
                                 Text(proposal, style = MaterialTheme.typography.bodySmall)
@@ -135,6 +170,28 @@ class AgentWorkspaceActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun runLocalSandbox(request: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(request.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        val repository = "rafaelmeloreisnovo/RafGitTools"
+        val started = runtimeReceiptStore.appendVerified(repository, "RUNTIME_SANDBOX",
+            "REQUESTED_LOCAL", "request_sha256=$digest; claim_allowed=false")
+        val result = try {
+            RuntimeSandbox.execute(request)
+        } catch (_: IllegalArgumentException) {
+            val id = runtimeReceiptStore.appendVerified(repository, "RUNTIME_SANDBOX",
+                "REJECTED", "parent=$started; request_sha256=$digest; claim_allowed=false")
+            return "REJECTED: operação fora do contrato ou orçamento. Receipt: $id"
+        }
+        val resultDigest = MessageDigest.getInstance("SHA-256")
+            .digest(result.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        val id = runtimeReceiptStore.appendVerified(repository, "RUNTIME_SANDBOX",
+            "EXECUTED_LOCAL", "parent=$started; request_sha256=$digest; result_sha256=$resultDigest; remote=BLOCKED; claim_allowed=false")
+        return "$result\nReceipt: $id"
     }
 
     private fun envelope(intent: String): String {
