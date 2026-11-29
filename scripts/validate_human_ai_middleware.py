@@ -148,6 +148,7 @@ def validate_request(doc: dict[str, Any], adapters: dict[str, dict[str, Any]] | 
     categories = set(data.get("categories", []))
     if classification not in ("PUBLIC", "INTERNAL", "PRIVATE", "SENSITIVE", "SECRET") or destination not in ("LOCAL_ONLY", "PRIVATE", "INTERNAL", "PUBLIC"):
         findings.append(Finding("DATA_BOUNDARY_ENUM", "$.data_boundary", "classification and destination must be known"))
+        return findings
     if type(data.get("raw_data_export")) is not bool:
         findings.append(Finding("DATA_BOUNDARY_TYPE", "$.data_boundary.raw_data_export", "boolean required"))
     if classification in {"PRIVATE", "SENSITIVE", "SECRET"} and destination == "PUBLIC":
@@ -169,6 +170,7 @@ def validate_request(doc: dict[str, Any], adapters: dict[str, dict[str, Any]] | 
         return findings
     if risk.get("level") not in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
         findings.append(Finding("RISK_UNKNOWN", "$.risk.level", "unrecognized risk level"))
+        return findings
     if human.get("consent_state") in ("DENIED", "REVOKED"):
         findings.append(Finding("CONSENT_DENIED", "$.human_lane.consent_state", "denied or revoked consent blocks execution"))
     high = risk.get("level") in {"HIGH", "CRITICAL"} or effect in HIGH_EFFECTS or bool(categories & SENSITIVE_CATEGORIES)
