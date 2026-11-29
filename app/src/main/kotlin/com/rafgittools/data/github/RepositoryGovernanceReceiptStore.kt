@@ -112,6 +112,13 @@ class RepositoryGovernanceReceiptStore @Inject constructor(
         receiptId
     }
 
+    /** Atomically verifies the existing chain and appends within the singleton lock. */
+    fun appendVerified(repository: String, operation: String, outcome: String, details: String): String =
+        synchronized(lock) {
+            check(verifyChain().valid) { "GOVERNANCE_CHAIN_INVALID" }
+            appendDetailed(repository, operation, outcome, details)
+        }
+
     fun verifyChain(): GovernanceReceiptChainStatus = synchronized(lock) {
         if (!receiptFile.isFile) {
             return@synchronized GovernanceReceiptChainStatus(
