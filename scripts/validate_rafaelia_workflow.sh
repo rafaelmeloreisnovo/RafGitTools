@@ -40,6 +40,10 @@ python3 -m unittest discover -s tests -p 'test_drive_identity_partition_reconcil
 python3 -m unittest discover -s tests -p 'test_drive_metadata_fingerprint_contracts_v1.py' -v
 python3 -m unittest discover -s tests -p 'test_drive_capture_gate_matrix_v2.py' -v
 
+# Android API minor-level consistency guard: fail closed before Gradle/CodeQL.
+# This validates source+CI configuration only; AAR build and device E2E remain separate.
+python3 -m unittest discover -s tests -p 'test_android_api_37_1_gradle_ci_contract_v1.py' -v
+
 python3 -m unittest discover -s tests -p 'test_workflow_session_contract.py' -v
 python3 scripts/workflow_session_contract.py validate-index workflow-master-index.json
 python3 scripts/workflow_session_contract.py validate-session \
