@@ -4,11 +4,13 @@ on:
     branches:
       - fix/android-apk-ci-topology-20261031-hold
       - fix/org-private-repository-selector-20261106
+      - review/runtime-evolution-gate-v1-20261129
     paths:
       - '.github/workflows/rafgittools-apk-canary.yml'
       - '.github/workflows/START.yml'
       - 'app/**'
       - 'tests/test_org_private_selector_source_v1.py'
+      - 'tests/runtime/**'
       - 'build.gradle'
       - 'gradle/**'
       - 'gradle.properties'
@@ -26,7 +28,7 @@ concurrency:
 
 jobs:
   build-dev-debug:
-    if: ${{ github.ref == 'refs/heads/fix/android-apk-ci-topology-20261031-hold' || github.ref == 'refs/heads/fix/org-private-repository-selector-20261106' }}
+    if: ${{ github.ref == 'refs/heads/fix/android-apk-ci-topology-20261031-hold' || github.ref == 'refs/heads/fix/org-private-repository-selector-20261106' || github.ref == 'refs/heads/review/runtime-evolution-gate-v1-20261129' }}
     name: Build APK and report explicit gates
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -59,6 +61,14 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+
+      - name: Runtime sandbox host falsifiers
+        if: ${{ github.ref == 'refs/heads/review/runtime-evolution-gate-v1-20261129' }}
+        run: |
+          set -euo pipefail
+          OUT="$(mktemp -d)"
+          javac --release 17 -d "$OUT" app/src/main/java/com/rafgittools/sandbox/RuntimeSandbox.java tests/runtime/RuntimeSandboxCheck.java
+          java -cp "$OUT" RuntimeSandboxCheck
 
       - name: Android SDK (CI only)
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
@@ -100,7 +110,7 @@ jobs:
           echo "PACKAGE=RafGitTools devDebug; RELEASE_ALLOWED=false" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Preserve APK only if verified, not a release
-        if: ${{ steps.apk_verify.outcome == 'success' && github.ref == 'refs/heads/fix/android-apk-ci-topology-20261031-hold' }}
+        if: ${{ steps.apk_verify.outcome == 'success' && (github.ref == 'refs/heads/fix/android-apk-ci-topology-20261031-hold' || github.ref == 'refs/heads/review/runtime-evolution-gate-v1-20261129') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: rafgittools-devDebug-CANARY-${{ github.run_id }}
