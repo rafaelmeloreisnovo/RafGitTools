@@ -11,6 +11,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app" / "build.gradle"
 START = ROOT / ".github" / "workflows" / "START.yml"
+AGENT = ROOT / ".github" / "workflows" / "rafaelia-agent-workspace-scoped.yml"
+CANARY = ROOT / ".github" / "workflows" / "rafgittools-apk-canary.yml"
 SDK_PACKAGE = "sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'"
 SDK_OBSOLETE = "sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'"
 MINOR_BLOCK = re.compile(
@@ -23,7 +25,7 @@ class ContractError(ValueError):
     pass
 
 
-def verify_contract(app: str, workflow: str) -> None:
+def verify_contract(app: str, workflow: str, agent=None, canary=None) -> None:
     if len(MINOR_BLOCK.findall(app)) != 1 or re.search(
         r"(?m)^\s*compileSdk\s+37\s*$", app
     ):
@@ -39,6 +41,15 @@ def verify_contract(app: str, workflow: str) -> None:
             "Install Android API 37.1 for Java/Kotlin CodeQL build"
             not in workflow):
         raise ContractError("ANDROID_CODEQL_JOB_SCOPE_MISSING")
+    agent = AGENT.read_text(encoding="utf-8") if agent is None else agent
+    canary = CANARY.read_text(encoding="utf-8") if canary is None else canary
+    for name, source in (("AGENT_WORKSPACE", agent), ("APK_CANARY", canary)):
+        if (source.count(SDK_PACKAGE) != 1 or SDK_OBSOLETE in source
+                or "'platforms;android-37'" in source):
+            raise ContractError(name + "_SDK_INSTALL_MISMATCH")
+    if ("Android API 37.1 for shared Compose app" not in agent or
+            "Install Android platforms for compileSdk 37.1" not in canary):
+        raise ContractError("SCOPED_WORKFLOW_LABEL_MISMATCH")
 
 
 class MinorSdkContractTests(unittest.TestCase):
@@ -85,6 +96,21 @@ class MinorSdkContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "TARGET_SDK_CHANGED"):
             verify_contract(self.app.replace("targetSdk 34", "targetSdk 37"),
                             self.workflow)
+
+    def test_agent_workspace_fallback_rejected(self):
+        agent = AGENT.read_text(encoding="utf-8").replace(SDK_PACKAGE, SDK_OBSOLETE)
+        with self.assertRaisesRegex(ContractError, "AGENT_WORKSPACE_SDK_INSTALL_MISMATCH"):
+            verify_contract(self.app, self.workflow, agent=agent)
+
+    def test_apk_canary_fallback_rejected(self):
+        canary = CANARY.read_text(encoding="utf-8").replace(SDK_PACKAGE, SDK_OBSOLETE)
+        with self.assertRaisesRegex(ContractError, "APK_CANARY_SDK_INSTALL_MISMATCH"):
+            verify_contract(self.app, self.workflow, canary=canary)
+
+    def test_agent_invalid_unversioned_platform_rejected(self):
+        agent = AGENT.read_text(encoding="utf-8") + "\n'platforms;android-37'\n"
+        with self.assertRaisesRegex(ContractError, "AGENT_WORKSPACE_SDK_INSTALL_MISMATCH"):
+            verify_contract(self.app, self.workflow, agent=agent)
 
     def test_duplicate_install_guard(self):
         with self.assertRaisesRegex(ContractError, "SDK_INSTALL_MISMATCH"):
