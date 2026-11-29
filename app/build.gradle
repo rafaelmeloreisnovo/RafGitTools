@@ -65,9 +65,13 @@ android {
     // Use a modern namespace that matches the package name
     namespace 'com.rafgittools'
 
-    // API 37 is required by the current AAR dependency set (AGP 9.1.1 candidate).
-    // Compile SDK only; preserve targetSdk/minSdk and runtime behavior until review.
-    compileSdk 37
+    // Compose 1.13.0 AARs require Android API 37.1 (AGP 9.5.1).
+    // Compile-time SDK only: preserve minSdk=24 and targetSdk=34.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId "com.rafgittools"
