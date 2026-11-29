@@ -1,7 +1,0 @@
-build/
-*.o
-__pycache__/
-*.pyc
-local_receipts/
-.env
-*.secret

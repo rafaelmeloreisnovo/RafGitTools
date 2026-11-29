@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Portal de pesquisa do Relativity Living Light e engenharia do RafGitTools.">
+<title>RLL & RafGitTools · RAFAELIA</title>
+<link rel="stylesheet" href="./portal.css">
+<script src="./portal.js" defer></script>
+</head>
+<body>
+<header><a class="brand" href="#inicio"><span>Ω</span> RAFAELIA</a><nav aria-label="Navegação principal"><a href="#rll">RLL</a><a href="#rafgittools">RafGitTools</a><a href="#referencias">Fontes</a></nav></header>
+<main id="inicio">
+<section class="hero">
+<canvas aria-hidden="true" id="field"></canvas>
+<div class="hero-content">
+<p class="eyebrow">Pesquisa & engenharia</p>
+<h1>Da hipótese<br>à <em>evidência.</em></h1>
+<p>Explore a pesquisa cosmológica do Relativity Living Light e os fluxos de engenharia do RafGitTools.</p>
+<div class="actions"><a class="primary" href="#rll">Explorar RLL <span aria-hidden="true">↘</span></a><a class="secondary" href="#rafgittools">Abrir RafGitTools <span aria-hidden="true">↘</span></a></div>
+</div>
+</section>
+<div class="grid">
+<section class="panel" id="rll">
+<p class="eyebrow">Cosmologia</p>
+<h2>Relativity Living Light</h2>
+<p>Projeto de investigação cosmológica com trilhas para expansão, crescimento de estrutura e radiação cósmica de fundo.</p>
+<dl><div><dt>Expansão</dt><dd>Distâncias e taxa de expansão em função do redshift.</dd></div><div><dt>Crescimento</dt><dd>Testes de formação de estrutura e lentes gravitacionais.</dd></div><div><dt>CMB</dt><dd>Testes com observáveis da radiação cósmica de fundo.</dd></div></dl>
+<a class="source" href="https://github.com/instituto-Rafael/relativity-living-light">Repositório RLL ↗</a>
+</section>
+<section class="panel" id="rafgittools">
+<p class="eyebrow">Engenharia</p>
+<h2>RafGitTools</h2>
+<p>Atalhos para conferir o código, acompanhar mudanças e abrir as execuções no produtor.</p>
+<dl><div><dt><a href="https://github.com/rafaelmeloreisnovo/RafGitTools">Código ↗</a></dt><dd>Arquivos, documentação e histórico do projeto.</dd></div><div><dt><a href="https://github.com/rafaelmeloreisnovo/RafGitTools/pulls">Pull requests ↗</a></dt><dd>Propostas de mudança e revisão.</dd></div><div><dt><a href="https://github.com/rafaelmeloreisnovo/RafGitTools/actions">Actions ↗</a></dt><dd>Execuções e logs disponíveis no GitHub.</dd></div></dl>
+</section>
+</div>
+<section class="lab" id="referencias">
+<div><p class="eyebrow">Utilitário web</p><h2>Localizador de evidências</h2><p>Gere um link para abrir um commit, pull request ou execução. A consulta acontece no GitHub.</p></div>
+<form id="locator" hidden>
+<label>Projeto<select name="project"><option value="rll">Relativity Living Light</option><option value="raf">RafGitTools</option></select></label>
+<label>Tipo<select name="kind"><option value="pull">Pull request</option><option value="commit">Commit</option><option value="actions/runs">Execução de Actions</option></select></label>
+<label>Identificador<input name="id" required maxlength="64" spellcheck="false" autocomplete="off" placeholder="Número ou SHA"></label>
+<button class="primary" type="submit">Gerar link</button>
+<p id="feedback" role="status"></p>
+<a id="result" class="source" hidden>Abrir no GitHub ↗</a>
+</form>
+<noscript>Use os links dos repositórios acima para consultar as referências.</noscript>
+</section>
+</main>
+<footer><span>RAFAELIA Ω</span><a href="#inicio">Voltar ao topo ↑</a></footer>
+</body>
+</html>
