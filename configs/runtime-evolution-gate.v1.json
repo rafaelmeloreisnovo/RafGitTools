@@ -1,0 +1,90 @@
+{
+  "schema": "rafaelia.runtime-evolution-gate.v1",
+  "version": 1,
+  "status": "PROPOSED_NOT_RUNTIME_ENABLED",
+  "claim_allowed": false,
+  "authority": "producer owns code; federation owns routes; verified human request authorizes action",
+  "identity": {
+    "required": [
+      "github",
+      "google_drive"
+    ],
+    "same_request": true,
+    "stable_provider_subject": true,
+    "server_verified": true,
+    "challenge_single_use": true,
+    "bound_to_session_device_scope": true,
+    "require_repository_and_drive_resource_authorization": true,
+    "short_expiry": true,
+    "revocation_recheck": true,
+    "deny_on_missing_or_stale": true,
+    "store_provider_tokens": false,
+    "client_admin_keys": false
+  },
+  "state": {
+    "dimensions": [
+      "identity",
+      "time",
+      "source",
+      "relation",
+      "operation",
+      "resource_budget",
+      "privacy",
+      "security",
+      "test",
+      "measurement",
+      "rollback",
+      "version"
+    ],
+    "unknown": "TOKEN_VAZIO",
+    "input_authority": "DATA_ONLY",
+    "activation": "DENIED_UNTIL_INDEPENDENT_GATE",
+    "snapshot_seal_required": true,
+    "immutable_predecessor": true,
+    "rollback": "append compensating successor and pin last verified release"
+  },
+  "execution": {
+    "allowlisted_builtin_operators_only": true,
+    "arbitrary_code_from_data": false,
+    "network_outside_freestanding_core": true,
+    "limits": [
+      "steps",
+      "time",
+      "memory",
+      "io",
+      "recursion",
+      "energy_when_measurable"
+    ],
+    "require": [
+      "explicit objective",
+      "acceptance oracle",
+      "negative test",
+      "source and artifact digest",
+      "human approval for activation",
+      "receipt"
+    ],
+    "stop_on": [
+      "budget",
+      "fault",
+      "identity expiration",
+      "unqualified backend",
+      "unverified input",
+      "no marginal gain"
+    ],
+    "optional_language_provider": true
+  },
+  "tests_required": [
+    "missing one provider",
+    "wrong subject",
+    "wrong audience",
+    "expired assertion",
+    "replayed challenge",
+    "wrong resource scope",
+    "snapshot changed",
+    "unapproved operator",
+    "budget exceeded",
+    "rollback restores exact state",
+    "language provider absent"
+  ],
+  "deployment": "No verifier, secret, private source locator, account ID or runtime credentials in this public contract."
+}
