@@ -44,5 +44,26 @@ int rafyml_l0_graph_check(const rafyml_document *doc, raf_u8 *scratch, raf_u32 c
     for (i = 0u; i < n; ++i) {
         if (i != doc->root_index && !scratch[i]) return RAFYML_L0_GRAPH_ORPHAN;
     }
+    /* Unique incoming edges do not prove root reachability: a detached
+     * parent cycle can satisfy every local degree check. Reuse the same
+     * caller scratch (1=unreached, 2=pending, 3=expanded). No heap or recursion.
+     * Each sweep expands at least one node or terminates; n <= 4096. */
+    scratch[doc->root_index] = 2u;
+    count = 0u;
+    while (count < n) {
+        raf_u32 before = count;
+        for (i = 0u; i < n; ++i) {
+            if (scratch[i] != 2u) continue;
+            scratch[i] = 3u;
+            ++count;
+            cursor = doc->nodes[i].first_child;
+            while (cursor != RAFYML_NONE) {
+                if (scratch[cursor] != 1u) return RAFYML_L0_GRAPH_CYCLE_OR_ALIAS;
+                scratch[cursor] = 2u;
+                cursor = doc->nodes[cursor].next_sibling;
+            }
+        }
+        if (count == before) return RAFYML_L0_GRAPH_CYCLE_OR_ALIAS;
+    }
     return RAFYML_L0_GRAPH_OK;
 }

@@ -14,7 +14,7 @@ clang -std=c11 -O1 -g -Wall -Wextra -Werror \
   src/rafyml_l0_graph.c tests/rafyml_l0_graph_test.c -o "$workdir/host-test"
 test_output="$("$workdir/host-test")"
 printf '%s\n' "$test_output"
-[[ "$test_output" == 'checks=16 failures=0' ]] || { echo 'RAFYML_L0=FAIL_HOST_VECTORS'; exit 1; }
+[[ "$test_output" == 'checks=19 failures=0' ]] || { echo 'RAFYML_L0=FAIL_HOST_VECTORS'; exit 1; }
 
 for target in armv7a-none-eabi aarch64-none-elf; do
   case "$target" in

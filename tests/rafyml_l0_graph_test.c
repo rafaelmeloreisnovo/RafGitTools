@@ -36,6 +36,17 @@ int main(void) {
  reset();doc.node_count=0;bad+=check(-11,"zero nodes");
  reset();doc.node_count=4097;bad+=check(-11,"oversized nodes");
  reset();doc.node_count=4;bad+=check(0,"restore");
+ reset();nodes[0].child_count=1;nodes[1].next_sibling=NONE;
+ nodes[2].type=RAFYML_MAP;nodes[2].first_child=3;nodes[2].child_count=1;
+ nodes[3].type=RAFYML_MAP;nodes[3].first_child=2;nodes[3].child_count=1;
+ nodes[2].next_sibling=NONE;bad+=check(-12,"detached parent cycle");
+ reset();nodes[0].child_count=2;nodes[2].next_sibling=NONE;
+ nodes[3].type=RAFYML_MAP;nodes[3].first_child=3;nodes[3].child_count=1;
+ bad+=check(-12,"detached self cycle");
+ reset();nodes[0].child_count=1;nodes[1].next_sibling=NONE;
+ nodes[1].type=RAFYML_MAP;nodes[1].first_child=2;nodes[1].child_count=1;
+ nodes[2].next_sibling=NONE;nodes[2].type=RAFYML_MAP;nodes[2].first_child=3;nodes[2].child_count=1;
+ bad+=check(0,"valid deep chain");
  reset();doc.nodes=0;bad+=check(-10,"null nodes");
  printf("checks=%d failures=%d\n",checks,bad);return bad?1:0;
 }
