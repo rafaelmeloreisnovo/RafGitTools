@@ -132,6 +132,7 @@ def scan(plan, root, provider):
     """Only lists descendants of trusted root; never follows Drive shortcuts."""
     rows, queue, visited, seen = [], [(root, 1)], set(), set()
     pages = 0
+    deadline = time.monotonic() + 120
     depth = 1 if plan["operations"] == ["LIST"] else plan["depth"]
     while queue:
         folder, level = queue.pop(0)
@@ -139,9 +140,13 @@ def scan(plan, root, provider):
         visited.add(folder)
         cursor, cursors = None, set()
         while True:
+            require(int(time.time()) < plan["expires_at"], "EXPIRED_BEFORE_PAGE")
+            require(time.monotonic() < deadline, "RUN_TIME_BUDGET")
             pages += 1
             require(pages <= 500, "PAGE_BUDGET")
             page = provider.page(folder, cursor)
+            require(int(time.time()) < plan["expires_at"], "EXPIRED_AFTER_PAGE")
+            require(time.monotonic() < deadline, "RUN_TIME_BUDGET")
             require(type(page) is dict and page.get("incompleteSearch") is not True and type(page.get("files")) is list, "INCOMPLETE_OR_BAD_PAGE")
             for item in page["files"]:
                 require(type(item) is dict and folder in item.get("parents", []), "PARENT_MISMATCH")

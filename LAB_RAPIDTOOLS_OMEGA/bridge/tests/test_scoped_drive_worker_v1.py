@@ -76,6 +76,11 @@ class Gates(unittest.TestCase):
             f = Fake()
             with self.assertRaises(Exception): w.run(self.p, self.c, a, self.k, f, d, self.now)
             self.assertEqual(f.calls, [])
+    def test_expiry_stops_before_network(self):
+        self.p["expires_at"] = int(time.time()) - 1
+        f = Fake()
+        with self.assertRaises(ValueError): w.scan(self.p, "root1", f)
+        self.assertEqual(f.calls, [])
     def test_incomplete(self):
         class Wrong:
             def page(self, *args): return {"incompleteSearch": True, "files":[]}

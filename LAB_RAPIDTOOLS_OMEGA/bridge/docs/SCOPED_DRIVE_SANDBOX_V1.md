@@ -15,6 +15,8 @@ No private Drive ID, account, corpus, token or receipt is committed here.
   HMAC is a broker authentication mechanism, not a device/user signature.
 - One-time local SQLite claim, bounded scan, private exclusive result/receipt,
   readback and fail-closed reconciliation. Never silently rerun claimed work.
+  Checks expiry before/after each page; 120-second traversal budget plus one
+  bounded in-flight request. No remote write or automatic renewal.
 - Offline preparation is not approval or execution; expiry and root are checked
   again before use. Drive listing is a non-atomic observation, not full coverage.
 
