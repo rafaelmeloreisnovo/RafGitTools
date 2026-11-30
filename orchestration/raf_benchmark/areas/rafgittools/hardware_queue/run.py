@@ -34,9 +34,12 @@ def main():
     p=argparse.ArgumentParser(); p.add_argument('--job',required=True); p.add_argument('--ref',required=True); p.add_argument('--authorize-local',action='store_true'); a=p.parse_args()
     require(a.authorize_local,'local consent required')
     raw,blob=fetch(a.ref,a.job); d=parse(raw); require(d['job_id']==a.job,'job mismatch')
+    print(execute(raw,a.ref,blob))
+def execute(raw,source_ref,source_blob):
+    d=parse(raw); job=d['job_id']
     state=pathlib.Path.home()/'.local/state/rafbenchmark'; state.mkdir(parents=True,exist_ok=True,mode=0o700)
     require(state.is_dir() and not state.is_symlink() and state.stat().st_uid==os.getuid() and state.stat().st_mode&0o077==0,'private state')
-    receipt=state/(a.job+'-'+sha(raw)+'.json'); require(not receipt.exists(),'already receipted')
+    receipt=state/(job+'-'+sha(raw)+'.json'); require(not receipt.exists(),'already receipted')
     lock=state/'run.lock'; fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600); os.close(fd)
     try:
         require(not receipt.exists(),'already receipted after lock')
@@ -55,8 +58,8 @@ def main():
                 for mode in (1,0):
                     t=time.monotonic_ns(); out=f(*args,mode); elapsed=time.monotonic_ns()-t;require(out==ref and elapsed>0,'result');row['dense_ns' if mode else 'sparse_ns']=elapsed
                 samples.append(row)
-            data={'schema':'raf.hardware-receipt.v1','job':d,'request_ref':a.ref,'request_blob':blob,'request_sha256':sha(raw),'kernel_sha256':sha(source),'binary_sha256':sha(so.read_bytes()),'controller_sha256':sha(pathlib.Path(__file__).read_bytes()),'compiler':call([cc,'--version']).decode().splitlines()[0],'machine':platform.machine(),'process_bits':ctypes.sizeof(ctypes.c_void_p)*8,'system':platform.system(),'samples':samples,'dense_median_ns':statistics.median(x['dense_ns'] for x in samples),'sparse_median_ns':statistics.median(x['sparse_ns'] for x in samples),'output_checksum_u64':ref,'rounds_per_sample':d['rounds'],'state':'PASS_SCOPED_SYNTHETIC','claim_allowed':False,'attestation':'TOKEN_VAZIO_INDEPENDENT_DEVICE'}
+            data={'schema':'raf.hardware-receipt.v1','job':d,'request_ref':source_ref,'request_blob':source_blob,'request_sha256':sha(raw),'kernel_sha256':sha(source),'binary_sha256':sha(so.read_bytes()),'controller_sha256':sha(pathlib.Path(__file__).read_bytes()),'compiler':call([cc,'--version']).decode().splitlines()[0],'machine':platform.machine(),'process_bits':ctypes.sizeof(ctypes.c_void_p)*8,'system':platform.system(),'samples':samples,'dense_median_ns':statistics.median(x['dense_ns'] for x in samples),'sparse_median_ns':statistics.median(x['sparse_ns'] for x in samples),'output_checksum_u64':ref,'rounds_per_sample':d['rounds'],'state':'PASS_SCOPED_SYNTHETIC','claim_allowed':False,'attestation':'TOKEN_VAZIO_INDEPENDENT_DEVICE'}
             encoded=json.dumps(data,sort_keys=True,separators=(',',':')).encode(); out=json.dumps({'payload':data,'payload_sha256':sha(encoded)},indent=2).encode()
-            tmp=pathlib.Path(td)/'receipt.json';tmp.write_bytes(out);os.link(tmp,receipt);require(receipt.read_bytes()==out,'readback');print(receipt)
+            tmp=pathlib.Path(td)/'receipt.json';tmp.write_bytes(out);os.link(tmp,receipt);require(receipt.read_bytes()==out,'readback');return receipt
     finally: lock.unlink()
 if __name__=='__main__': main()
