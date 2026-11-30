@@ -59,9 +59,9 @@ object RafBenchmarkCore {
         workload: Workload = Workload.STREAM_WRITE
     ): Result {
         validate(workers, bufferKiB)
-        check(rafLease.tryLock()) { "RAF_BENCHMARK_ALREADY_RUNNING" }
+        val start = CountDownLatch(1) // Allocate before admission; OOM cannot strand the lease here.
         var pool: ExecutorService? = null
-        val start = CountDownLatch(1)
+        check(rafLease.tryLock()) { "RAF_BENCHMARK_ALREADY_RUNNING" }
         try {
             check(rafQuarantine?.isTerminated != false) { "RAF_WORKERS_QUARANTINED" }
             rafQuarantine = null
