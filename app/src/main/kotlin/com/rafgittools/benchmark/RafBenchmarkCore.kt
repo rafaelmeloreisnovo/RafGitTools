@@ -5,6 +5,8 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * Authorial, bounded synthetic microbenchmark.
@@ -15,6 +17,9 @@ object RafBenchmarkCore {
     val allowedWorkers = listOf(1, 2, 4, 8)
     val allowedBufferKiB = listOf(256, 2048, 16384, 65536, 153600)
     const val ROUNDS = 4
+    const val RAF_MEASUREMENT_PROTOCOL = "RAF_WORKER_DEADLINE_V1"
+    private val rafLease = ReentrantLock()
+    private var rafQuarantine: ExecutorService? = null
     enum class Workload { STREAM_WRITE, CACHE_REUSE, COMPUTE_ONLY }
     val allowedWorkloads = Workload.values().toList()
 
@@ -28,7 +33,8 @@ object RafBenchmarkCore {
         val outputSha256: String,
         val state: String = "EVIDENCED_LOCAL_ONLY",
         val claimAllowed: Boolean = false,
-        val workload: Workload = Workload.STREAM_WRITE
+        val workload: Workload = Workload.STREAM_WRITE,
+        val measurementProtocol: String = RAF_MEASUREMENT_PROTOCOL
     ) {
         val throughputMiBs: Double get() =
             if (elapsedNs > 0L) processedBytes.toDouble() * 1_000_000_000.0 /
@@ -53,13 +59,21 @@ object RafBenchmarkCore {
         workload: Workload = Workload.STREAM_WRITE
     ): Result {
         validate(workers, bufferKiB)
-        val data = ByteArray(bufferKiB * 1024) { byteAt(it).toByte() }
-        val pool = Executors.newFixedThreadPool(workers)
-        val ready = CountDownLatch(workers)
+        check(rafLease.tryLock()) { "RAF_BENCHMARK_ALREADY_RUNNING" }
+        var pool: ExecutorService? = null
         val start = CountDownLatch(1)
         try {
+            check(rafQuarantine?.isTerminated != false) { "RAF_WORKERS_QUARANTINED" }
+            rafQuarantine = null
+            val runtime = Runtime.getRuntime()
+            val available = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory())
+            require(available >= bufferKiB.toLong() * 1024L + 16L * 1024L * 1024L) { "RAF_HEAP_BUDGET" }
+            val data = ByteArray(bufferKiB * 1024) { byteAt(it).toByte() }
+            val executor = Executors.newFixedThreadPool(workers)
+            pool = executor
+            val ready = CountDownLatch(workers)
             val futures = (0 until workers).map { worker ->
-                pool.submit(Callable<Long> {
+                executor.submit(Callable<Long> {
                     val lo = data.size * worker / workers
                     val hi = data.size * (worker + 1) / workers
                     ready.countDown()
@@ -68,6 +82,10 @@ object RafBenchmarkCore {
                     repeat(ROUNDS) { round ->
                         var i = lo
                         while (i < hi) {
+                            // RAF checkpoint: bounded cancellation granularity; part of the measured protocol.
+                            if (((i - lo) and 0xFFF) == 0 && Thread.currentThread().isInterrupted) {
+                                throw InterruptedException("RAF_WORKER_CANCELLED")
+                            }
                             val v = when (workload) {
                                 Workload.STREAM_WRITE -> (byteAt(i) xor round) and 255
                                 Workload.CACHE_REUSE -> data[i].toInt() and 255
@@ -84,7 +102,12 @@ object RafBenchmarkCore {
             require(ready.await(10, TimeUnit.SECONDS)) { "WORKERS_NOT_READY" }
             val t0 = System.nanoTime()
             start.countDown()
-            val sums = futures.map { it.get(30, TimeUnit.SECONDS) }
+            val budgetNs = TimeUnit.SECONDS.toNanos(30)
+            val sums = futures.map {
+                val remaining = budgetNs - (System.nanoTime() - t0)
+                check(remaining > 0L) { "RAF_SHARED_DEADLINE" }
+                it.get(remaining, TimeUnit.NANOSECONDS)
+            }
             val elapsed = (System.nanoTime() - t0).coerceAtLeast(1L)
             val hash = MessageDigest.getInstance("SHA-256")
                 .digest(data).joinToString("") { "%02x".format(it.toInt() and 255) }
@@ -92,8 +115,28 @@ object RafBenchmarkCore {
                 data.size.toLong() * ROUNDS, sums.fold(0L, Long::plus), hash,
                 workload = workload)
         } finally {
-            start.countDown()
-            pool.shutdownNow()
+            var interrupted = Thread.interrupted()
+            try {
+                start.countDown()
+                pool?.let { executor ->
+                    // Retain ownership before shutdown: no new workload can overlap a surviving pool.
+                    rafQuarantine = executor
+                    executor.shutdownNow()
+                    val cleanupStart = System.nanoTime()
+                    val cleanupBudget = TimeUnit.SECONDS.toNanos(2)
+                    while (!executor.isTerminated) {
+                        val remaining = cleanupBudget - (System.nanoTime() - cleanupStart)
+                        if (remaining <= 0L) break
+                        try { executor.awaitTermination(remaining, TimeUnit.NANOSECONDS) }
+                        catch (_: InterruptedException) { interrupted = true }
+                    }
+                    check(executor.isTerminated) { "RAF_WORKER_CLEANUP_PENDING" }
+                    rafQuarantine = null
+                }
+            } finally {
+                rafLease.unlock()
+                if (interrupted) Thread.currentThread().interrupt()
+            }
         }
     }
 }
