@@ -3,6 +3,7 @@
 import argparse, getpass, json, os, pathlib, time, uuid
 import run
 from supabase_session import Api, validate_receipt, owner_state, owner_ref
+from claim import reserve
 
 PENDING='/rest/v1/raf_bench_pending_v1?select=job_id,owner_id,request_text,request_sha256&order=created_at,job_id&limit=4'
 EVENTS='/rest/v1/raf_bench_events_v1'
@@ -36,12 +37,13 @@ def consume(api,owner,sid,log,item,state):
             run.require(run.sha(b)==existing[0]['receipt_sha256'],'server hash')
             validate_receipt(b,d,h,owner)
         else:
+            cid=reserve(api,state,owner,job,h)
             local=state/(job+'-'+h+'.json')
-            if not local.exists():local=run.execute(raw,owner_ref(owner),h,state=state)
+            if not local.exists():local=run.execute(raw,owner_ref(owner),h,state=state,claim_id=cid)
             run.require(local.is_file() and not local.is_symlink(),'local receipt file')
             with local.open('rb') as f:b=f.read(32769)
             run.require(len(b)<=32768,'receipt size')
-            validate_receipt(b,d,h,owner)
+            validate_receipt(b,d,h,owner,cid)
             api.request(RECEIPTS,dict(job_id=job,owner_id=owner,request_sha256=h,receipt_text=b.decode('utf-8'),receipt_sha256=run.sha(b)),'POST')
             reread=api.request(path)
             run.require(len(reread)==1 and reread[0]['receipt_text'].encode('utf-8')==b and reread[0]['receipt_sha256']==run.sha(b),'server readback')

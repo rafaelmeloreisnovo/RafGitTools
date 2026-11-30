@@ -40,7 +40,7 @@ def main():
     require(a.authorize_local,'local consent required')
     raw,blob=fetch(a.ref,a.job); d=parse(raw); require(d['job_id']==a.job,'job mismatch')
     print(execute(raw,a.ref,blob))
-def execute(raw,source_ref,source_blob,state=None):
+def execute(raw,source_ref,source_blob,state=None,claim_id=None):
     d=parse(raw); job=d['job_id']
     state=pathlib.Path.home()/'.local/state/rafbenchmark' if state is None else pathlib.Path(state)
     state.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -61,6 +61,7 @@ def execute(raw,source_ref,source_blob,state=None):
             require(type(result)==dict and set(result)=={'samples','checksum','counts'},'worker response')
             samples=result['samples'];ref=result['checksum'];counts=result['counts']
             data={'schema':'raf.hardware-receipt.v1','job':d,'request_ref':source_ref,'request_blob':source_blob,'request_sha256':sha(raw),'kernel_sha256':sha(source),'binary_sha256':sha(so.read_bytes()),'controller_sha256':sha(pathlib.Path(__file__).read_bytes()),'native_worker_sha256':sha((ROOT/'native_worker.py').read_bytes()),'watchdog_seconds':30,'compiler':call([cc,'--version']).decode().splitlines()[0],'machine':platform.machine(),'process_bits':ctypes.sizeof(ctypes.c_void_p)*8,'system':platform.system(),'samples':samples,'dense_median_ns':statistics.median(x['dense_ns'] for x in samples),'sparse_median_ns':statistics.median(x['sparse_ns'] for x in samples),'output_checksum_u64':ref,'work_counts':counts,'measurement_protocol':'RAF_ALTERNATING_ORACLE_V2','rounds_per_sample':d['rounds'],'state':'PASS_SCOPED_SYNTHETIC','claim_allowed':False,'attestation':'TOKEN_VAZIO_INDEPENDENT_DEVICE'}
+            if claim_id is not None:data['claim_id']=claim_id
             encoded=json.dumps(data,sort_keys=True,separators=(',',':')).encode(); out=json.dumps({'payload':data,'payload_sha256':sha(encoded)},indent=2).encode()
             evidence.validate(out,d,sha(raw))
             tmp=pathlib.Path(td)/'receipt.json'

@@ -1,6 +1,7 @@
 """Actual native compute, simulated Supabase and clock, per-owner local state."""
 import json,os,pathlib,tempfile
 import run, middleware as m, supabase_session as s
+import claim
 A='00000000-0000-4000-8000-000000000101'
 B='00000000-0000-4000-8000-000000000102'
 def job(id,owner):
@@ -11,8 +12,12 @@ class Clock:
     def time(self):return self.t
     def sleep(self,d):self.t+=d
 class Api:
-    def __init__(self):self.events=[];self.receipts={};self.poll=0
+    def __init__(self):self.events=[];self.receipts={};self.claims={};self.poll=0
     def request(self,path,body=None,method='GET'):
+        if path==claim.BASE and method=='POST':
+            assert body['job_id'] not in self.claims;self.claims[body['job_id']]=body;return None
+        if path.startswith(claim.BASE+'?'):
+            j=path.rsplit('=eq.',1)[-1];return [self.claims[j]] if j in self.claims else []
         if path==m.PENDING:
             self.poll+=1;return [job(n,A) for n in (['A'] if self.poll==1 else ['A','B']) if n not in self.receipts]
         if path==m.EVENTS:self.events.append(body);return None

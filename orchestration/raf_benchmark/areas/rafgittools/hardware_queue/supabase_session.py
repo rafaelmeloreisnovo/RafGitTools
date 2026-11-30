@@ -3,6 +3,7 @@
 import argparse, getpass, json, os, pathlib, re, urllib.request, urllib.error, uuid
 import run
 import evidence
+from claim import reserve
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 class Api:
@@ -34,9 +35,10 @@ def owner_state(owner):
         run.require(path.is_dir() and not path.is_symlink() and st.st_uid==os.getuid() and st.st_mode&0o077==0,'private owner state')
     return root/'owners'/owner
 def owner_ref(owner):return 'SUPABASE_OWNER_MAILBOX_V2:'+owner
-def validate_receipt(raw,job,expected,owner=None):
+def validate_receipt(raw,job,expected,owner=None,claim_id=None):
     r=evidence.validate(raw,job,expected)
     if owner is not None:run.require(r['payload']['request_ref']==owner_ref(owner),'receipt owner binding')
+    if claim_id is not None:run.require(r['payload'].get('claim_id')==claim_id,'claim binding')
     return r
 
 def dispatch(api,owner):
@@ -55,11 +57,12 @@ def dispatch(api,owner):
         if existing:
             b=existing[0]['receipt_text'].encode();run.require(run.sha(b)==existing[0]['receipt_sha256'],'server receipt hash');validate_receipt(b,d,h,owner)
             print('ALREADY_RECEIPTED',job);continue
+        cid=reserve(api,state,owner,job,h)
         local=state/(job+'-'+h+'.json')
-        if not local.exists(): local=run.execute(raw,owner_ref(owner),h,state=state)
+        if not local.exists(): local=run.execute(raw,owner_ref(owner),h,state=state,claim_id=cid)
         run.require(local.is_file() and not local.is_symlink(),'local receipt file')
         with local.open('rb') as stream:b=stream.read(32769)
-        run.require(len(b)<=32768,'receipt size');validate_receipt(b,d,h,owner)
+        run.require(len(b)<=32768,'receipt size');validate_receipt(b,d,h,owner,cid)
         api.request('/rest/v1/raf_bench_receipts_v1',{'job_id':job,'owner_id':owner,'request_sha256':h,'receipt_text':b.decode('utf-8'),'receipt_sha256':run.sha(b)},'POST')
         reread=api.request(path);run.require(len(reread)==1 and reread[0]['receipt_text'].encode()==b and reread[0]['receipt_sha256']==run.sha(b),'server readback')
         print('RECEIPTED',job,run.sha(b))
