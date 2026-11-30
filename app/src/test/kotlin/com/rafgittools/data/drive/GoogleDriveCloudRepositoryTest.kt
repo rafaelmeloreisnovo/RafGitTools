@@ -30,6 +30,25 @@ class GoogleDriveCloudRepositoryTest {
         assertEquals("%2E%2E", GoogleDriveCloudRepository.encodedSegment(".."))
     }
 
+    @Test fun pageBudgetsRejectUnboundedEmptyPageSequences() {
+        GoogleDriveCloudRepository.checkPageBudget(512, 10_000)
+        for ((folder, total) in listOf(513 to 513, 1 to 10_001, 0 to 1, 1 to 0)) {
+            assertThrows(IllegalArgumentException::class.java) {
+                GoogleDriveCloudRepository.checkPageBudget(folder, total)
+            }
+        }
+    }
+
+    @Test fun sizeMustBeNonNegativeExactLongWithoutCoercion() {
+        assertEquals(0L, GoogleDriveCloudRepository.checkedSize("0"))
+        assertEquals(Long.MAX_VALUE, GoogleDriveCloudRepository.checkedSize("9223372036854775807"))
+        for (size in listOf("-1", "1.5", "1e3", "9223372036854775808", "", "true")) {
+            assertThrows(IllegalArgumentException::class.java) {
+                GoogleDriveCloudRepository.checkedSize(size)
+            }
+        }
+    }
+
     @Test fun restrictedDriveScopeIsAnExplicitAuthorizationBoundary() {
         assertEquals("https://www.googleapis.com/auth/drive", GoogleDriveCloudRepository.SCOPE)
         assertEquals(5000, GoogleDriveCloudRepository.MAX_DOCUMENTS)
