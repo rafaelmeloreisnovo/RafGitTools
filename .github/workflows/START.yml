@@ -625,6 +625,15 @@ jobs:
         with:
           ref: ${{ env.EXECUTION_SHA }}
           persist-credentials: false
+      - name: RAF benchmark lifecycle — hosted deterministic and cancellation gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v kotlinc
+          mkdir -p "$RUNNER_TEMP/raf-bench"
+          kotlinc app/src/main/kotlin/com/rafgittools/benchmark/RafBenchmarkCore.kt tests/runtime-policy/RAFBenchmarkLifecycleSelftest.kt -include-runtime -d "$RUNNER_TEMP/raf-bench/test.jar"
+          java -jar "$RUNNER_TEMP/raf-bench/test.jar"
+
       - name: Draft source routing falsifiers (offline)
         shell: bash
         run: |
