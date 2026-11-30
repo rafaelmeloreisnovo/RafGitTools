@@ -68,7 +68,8 @@ class RafBenchmarkReceiptStore(private val context: Context) {
             result.workers.toString(), result.bufferKiB.toString(),
             result.rounds.toString(), result.elapsedNs.toString(),
             result.processedBytes.toString(), result.checksum.toString(),
-            result.outputSha256, result.workload.name, proposalSha256, result.state, result.claimAllowed.toString()
+            result.outputSha256, result.workload.name, proposalSha256, result.state, result.claimAllowed.toString(),
+            result.measurementProtocol
         ).joinToString("|")
         val hash = sha(previous + "\n" + payload)
         val json = JSONObject().apply {
@@ -80,6 +81,7 @@ class RafBenchmarkReceiptStore(private val context: Context) {
             put("attestation", "TOKEN_VAZIO_INDEPENDENT_ANCHOR")
             put("sync", "LOCAL_ONLY")
             put("coverage_scope", "ONE_LOCAL_EXECUTION")
+            put("measurement_protocol", result.measurementProtocol)
             put("claim_allowed", false)
             put("code_sha_state", "TOKEN_VAZIO_EXACT_CODE_SHA")
         }.toString(2)

@@ -65,13 +65,11 @@ jobs:
         with:
           packages: ""
 
-      - name: Install Android platforms for compileSdk 37
+      - name: Install Android platforms for compileSdk 37.1
         shell: bash
         run: |
           set -euo pipefail
-          if ! sdkmanager 'platforms;android-37' 'build-tools;36.0.0'; then
-            sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
-          fi
+          sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
           yes | sdkmanager --licenses >/dev/null || true
 
       - name: Prepare Gradle SDK mapping and wrapper
