@@ -54,7 +54,7 @@ def consume(api,owner,sid,log,item,state):
         except Exception:print('EVENT_UPLOAD_PENDING_LOCAL',flush=True)
         raise
 
-def watch(api,owner,state,minutes,interval):
+def watch(api,owner,state,minutes,interval,on_return=None):
     run.require(type(minutes)==int and 1<=minutes<=120 and type(interval)==int and 10<=interval<=60,'session bounds')
     state.mkdir(parents=True,exist_ok=True,mode=0o700)
     run.require(state.is_dir() and not state.is_symlink() and state.stat().st_uid==os.getuid() and state.stat().st_mode&0o077==0,'private state')
@@ -71,6 +71,7 @@ def watch(api,owner,state,minutes,interval):
                     for item in validate_batch(api.request(PENDING),owner):
                         if time.monotonic()>=deadline:break
                         consume(api,owner,sid,log,item,state)
+                        if on_return is not None:on_return(item[1]['job_id'])
                     delay=min(interval,max(0,deadline-time.monotonic()))
                     if delay:time.sleep(delay)
                 code='TIME_LIMIT'
