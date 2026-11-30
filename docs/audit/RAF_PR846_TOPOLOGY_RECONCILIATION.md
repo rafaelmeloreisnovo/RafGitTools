@@ -1,0 +1,2 @@
+# PR846 topology reconciliation
+Parent 9ce5183dfd9cb3b9582767da1e3577384966488e. START run 46339177786 topology failed because a new standalone workflow violated the exact ten-workflow allowlist. Preserve predecessor bytes in docs/audit/workflow-predecessors/raf-benchmark-lifecycle.yml, route the same test through existing START coherence stage. No topology allowlist change, no permissions change, no test weakened. Previous standalone gate run 46332963122 succeeded. New START gate NOT_RUN at write. Rollback revert successor. claim_allowed=false.
