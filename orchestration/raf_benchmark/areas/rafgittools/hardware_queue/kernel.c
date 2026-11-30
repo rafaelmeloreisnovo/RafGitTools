@@ -5,10 +5,9 @@ uint64_t raf_rel(uint64_t seed, unsigned n, unsigned rounds, unsigned dense) {
     uint64_t sum=0;
     for(unsigned r=0;r<rounds;r++) {
         unsigned a[3840], k=0;
-        for(unsigned i=0;i<n;i++) if((raf_mix(seed+r*(uint64_t)n+i)&7)==0) a[k++]=i;
+        unsigned char active[3840];
+        for(unsigned i=0;i<n;i++) { unsigned on=(raf_mix(seed+r*(uint64_t)n+i)&7)==0; active[i]=(unsigned char)on; if(on) a[k++]=i; }
         if(dense) {
-            unsigned char active[3840]={0};
-            for(unsigned i=0;i<k;i++) active[a[i]]=1;
             for(unsigned i=0;i<n;i++) for(unsigned j=i+1;j<n;j++) if(active[i]&&active[j]) sum+=(uint64_t)i*n+j+1;
         } else for(unsigned i=0;i<k;i++) for(unsigned j=i+1;j<k;j++) sum+=(uint64_t)a[i]*n+a[j]+1;
     }
