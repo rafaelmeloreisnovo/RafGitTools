@@ -2,6 +2,7 @@
 """Owner-scoped Supabase transport. No GitHub credentials, remote code or daemon."""
 import argparse, getpass, json, os, pathlib, re, urllib.request, urllib.error, uuid
 import run
+import evidence
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 class Api:
@@ -25,10 +26,8 @@ class Api:
         x=self.request('/auth/v1/token?grant_type=password',{'email':email,'password':password},'POST')
         self.jwt=x['access_token'];return str(uuid.UUID(x['user']['id']))
 def validate_receipt(raw,job,expected):
-    r=json.loads(raw,object_pairs_hook=run.pairs);p=r['payload']
-    run.require(r['payload_sha256']==run.sha(json.dumps(p,sort_keys=True,separators=(',',':')).encode()),'receipt payload hash')
-    run.require(p['job']==job and p['request_sha256']==expected and p['claim_allowed'] is False and p['state']=='PASS_SCOPED_SYNTHETIC','receipt binding')
-    return r
+    return evidence.validate(raw,job,expected)
+
 def dispatch(api,owner):
     jobs=api.request('/rest/v1/raf_bench_jobs_v1?select=job_id,owner_id,request_text,request_sha256&order=created_at,job_id&limit=21')
     run.require(type(jobs)==list and len(jobs)<=20,'batch limit; partition before execution')
@@ -47,7 +46,8 @@ def dispatch(api,owner):
         local=pathlib.Path.home()/'.local/state/rafbenchmark'/(job+'-'+h+'.json')
         if not local.exists(): local=run.execute(raw,'SUPABASE_OWNER_MAILBOX_V1',h)
         run.require(local.is_file() and not local.is_symlink(),'local receipt file')
-        b=local.read_bytes();run.require(len(b)<=32768,'receipt size');validate_receipt(b,d,h)
+        with local.open('rb') as stream:b=stream.read(32769)
+        run.require(len(b)<=32768,'receipt size');validate_receipt(b,d,h)
         api.request('/rest/v1/raf_bench_receipts_v1',{'job_id':job,'owner_id':owner,'request_sha256':h,'receipt_text':b.decode('utf-8'),'receipt_sha256':run.sha(b)},'POST')
         reread=api.request(path);run.require(len(reread)==1 and reread[0]['receipt_text'].encode()==b and reread[0]['receipt_sha256']==run.sha(b),'server readback')
         print('RECEIPTED',job,run.sha(b))

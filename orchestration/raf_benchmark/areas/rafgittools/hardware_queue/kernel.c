@@ -2,6 +2,7 @@
 #include <stdint.h>
 uint64_t raf_mix(uint64_t x) { x ^= x >> 30; x *= UINT64_C(0xbf58476d1ce4e5b9); x ^= x >> 27; x *= UINT64_C(0x94d049bb133111eb); return x ^ (x >> 31); }
 uint64_t raf_rel(uint64_t seed, unsigned n, unsigned rounds, unsigned dense) {
+    if(n==0 || n>3840 || rounds==0 || rounds>256 || dense>1) return UINT64_MAX;
     uint64_t sum=0;
     for(unsigned r=0;r<rounds;r++) {
         unsigned a[3840], k=0;

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Hosted controller; fixed synthetic native workload, no remote code execution."""
 import argparse, base64, ctypes, hashlib, json, os, pathlib, platform, re, shutil, statistics, subprocess, tempfile, time
+import evidence
 ROOT=pathlib.Path(__file__).resolve().parent
 REPO='rafaelmeloreisnovo/RafGitTools'
 QUEUE='orchestration/raf_benchmark/areas/rafgittools/hardware_queue/requests'
@@ -51,15 +52,23 @@ def execute(raw,source_ref,source_blob):
             crc=lib.raf_crc32c;crc.argtypes=[ctypes.c_uint32,ctypes.c_char_p,ctypes.c_uint];crc.restype=ctypes.c_uint32
             q=lib.raf_q16;q.argtypes=[ctypes.c_int32,ctypes.c_int32];q.restype=ctypes.c_int64
             require(crc(0,b'123456789',9)==0xe3069283 and q(32768,32768)==16384 and q(-32768,32768)==-16384,'KAT')
-            n=TASKS[d['workload']][0]; args=(d['seed'],n,d['rounds']); ref=f(*args,1); require(f(*args,0)==ref,'differential')
+            n=TASKS[d['workload']][0]; args=(d['seed'],n,d['rounds']); ref=f(*args,1); counts=evidence.oracle(*args); require(f(*args,0)==ref==counts['checksum_u64'],'independent differential')
             samples=[]
-            for _ in range(d['samples']):
+            for sample in range(d['samples']):
                 row={}
-                for mode in (1,0):
+                for mode in ((1,0) if sample%2==0 else (0,1)):
                     t=time.monotonic_ns(); out=f(*args,mode); elapsed=time.monotonic_ns()-t;require(out==ref and elapsed>0,'result');row['dense_ns' if mode else 'sparse_ns']=elapsed
                 samples.append(row)
-            data={'schema':'raf.hardware-receipt.v1','job':d,'request_ref':source_ref,'request_blob':source_blob,'request_sha256':sha(raw),'kernel_sha256':sha(source),'binary_sha256':sha(so.read_bytes()),'controller_sha256':sha(pathlib.Path(__file__).read_bytes()),'compiler':call([cc,'--version']).decode().splitlines()[0],'machine':platform.machine(),'process_bits':ctypes.sizeof(ctypes.c_void_p)*8,'system':platform.system(),'samples':samples,'dense_median_ns':statistics.median(x['dense_ns'] for x in samples),'sparse_median_ns':statistics.median(x['sparse_ns'] for x in samples),'output_checksum_u64':ref,'rounds_per_sample':d['rounds'],'state':'PASS_SCOPED_SYNTHETIC','claim_allowed':False,'attestation':'TOKEN_VAZIO_INDEPENDENT_DEVICE'}
+            data={'schema':'raf.hardware-receipt.v1','job':d,'request_ref':source_ref,'request_blob':source_blob,'request_sha256':sha(raw),'kernel_sha256':sha(source),'binary_sha256':sha(so.read_bytes()),'controller_sha256':sha(pathlib.Path(__file__).read_bytes()),'compiler':call([cc,'--version']).decode().splitlines()[0],'machine':platform.machine(),'process_bits':ctypes.sizeof(ctypes.c_void_p)*8,'system':platform.system(),'samples':samples,'dense_median_ns':statistics.median(x['dense_ns'] for x in samples),'sparse_median_ns':statistics.median(x['sparse_ns'] for x in samples),'output_checksum_u64':ref,'work_counts':counts,'measurement_protocol':'RAF_ALTERNATING_ORACLE_V2','rounds_per_sample':d['rounds'],'state':'PASS_SCOPED_SYNTHETIC','claim_allowed':False,'attestation':'TOKEN_VAZIO_INDEPENDENT_DEVICE'}
             encoded=json.dumps(data,sort_keys=True,separators=(',',':')).encode(); out=json.dumps({'payload':data,'payload_sha256':sha(encoded)},indent=2).encode()
-            tmp=pathlib.Path(td)/'receipt.json';tmp.write_bytes(out);os.link(tmp,receipt);require(receipt.read_bytes()==out,'readback');return receipt
+            tmp=pathlib.Path(td)/'receipt.json'
+            fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            with os.fdopen(fd,'wb') as stream:
+                stream.write(out);stream.flush();os.fsync(stream.fileno())
+            os.link(tmp,receipt)
+            directory=os.open(state,os.O_RDONLY|os.O_DIRECTORY)
+            try:os.fsync(directory)
+            finally:os.close(directory)
+            require(receipt.read_bytes()==out,'readback');return receipt
     finally: lock.unlink()
 if __name__=='__main__': main()
