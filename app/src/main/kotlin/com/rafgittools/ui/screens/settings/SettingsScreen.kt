@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.rafgittools.benchmark.ContextualCreditsInfo
+import com.rafgittools.benchmark.RafScreenCredits
 import com.rafgittools.R
 import com.rafgittools.core.feature.FeatureFlags
 import com.rafgittools.core.localization.Language
@@ -90,6 +92,7 @@ fun SettingsScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
+                actions = { ContextualCreditsInfo(RafScreenCredits.settings) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -103,6 +106,25 @@ fun SettingsScreen(
                 .padding(padding),
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
+            // Existing benchmark operator; no automatic execution or permission change.
+            item {
+                SettingsSectionHeader(title = "RAFCODEΦ · Execução e silício")
+            }
+            item {
+                ClickableSettingsItem(
+                    icon = Icons.Default.Code,
+                    title = "Laboratório de benchmark",
+                    subtitle = "Abrir operador existente · execução por confirmação humana",
+                    onClick = { context.startActivity(Intent(context, com.rafgittools.RafBenchmarkActivity::class.java)) }
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("Seleção de runtime · ARM64") },
+                    supportingContent = { Text("ART/DEX · ELF escalar · NEON · GPU · TCG · KVM · GZVM. Política comparativa local; integração dos executores ainda não verificada.") }
+                )
+            }
+
             // Appearance Section
             item {
                 SettingsSectionHeader(title = stringResource(R.string.settings_section_appearance))
