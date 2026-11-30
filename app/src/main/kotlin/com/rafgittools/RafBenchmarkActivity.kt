@@ -2,6 +2,8 @@ package com.rafgittools
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.PowerManager
@@ -27,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,9 +41,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.rafgittools.benchmark.ContextualCreditsInfo
+import com.rafgittools.benchmark.LabConsoleRoute
+import com.rafgittools.bridge.RafBridgeActivity
 import com.rafgittools.benchmark.RafBenchmarkCore
 import com.rafgittools.benchmark.RafBenchmarkExchange
 import com.rafgittools.benchmark.RafApplicationsCatalogView
@@ -91,6 +97,8 @@ private fun devicePreflight(context: Context, bufferKiB: Int, largeConsent: Bool
 private fun RafBenchmarkScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var labUrl by remember { mutableStateOf("") }
+    var labStatus by remember { mutableStateOf("") }
     var workers by remember { mutableStateOf(1) }
     var bufferKiB by remember { mutableStateOf(256) }
     var workload by remember { mutableStateOf(RafBenchmarkCore.Workload.STREAM_WRITE) }
@@ -174,6 +182,34 @@ private fun RafBenchmarkScreen(onBack: () -> Unit) {
                     "necessariamente 1, 2, 4 ou 8 núcleos físicos. " +
                     "Não mede largura de banda DRAM nem L3 diretamente.",
                     style = MaterialTheme.typography.bodySmall)
+            }
+            item {
+                OutlinedCard {
+                    Column(Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Laboratório conectado · console local", style = MaterialTheme.typography.titleMedium)
+                        Text("O middleware precisa estar iniciado no Termux. Abra somente a URL de sessão local gerada pelo console; ela contém uma credencial temporária. Não é login do ChatGPT.")
+                        OutlinedTextField(value = labUrl, onValueChange = { if (it.length <= 128) labUrl = it },
+                            label = { Text("URL local da sessão") }, singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth(), enabled = !running)
+                        Button(enabled = !running && LabConsoleRoute.accepted(labUrl) != null,
+                            onClick = {
+                                val target = LabConsoleRoute.accepted(labUrl)
+                                if (target != null) {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
+                                    }.onSuccess { labStatus = "Navegador solicitado; conexão não comprovada"; labUrl = "" }
+                                        .onFailure { labStatus = "Navegador indisponível" }
+                                }
+                            }) { Text("Abrir console no navegador") }
+                        TextButton(enabled = !running, onClick = {
+                            runCatching { context.startActivity(Intent(context, RafBridgeActivity::class.java)) }
+                                .onFailure { labStatus = "Ponte local indisponível" }
+                        }) { Text("Abrir ponte de modelo local existente") }
+                        if (labStatus.isNotEmpty()) Text(labStatus, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
             item { RafApplicationsCatalogView() }
             item {
