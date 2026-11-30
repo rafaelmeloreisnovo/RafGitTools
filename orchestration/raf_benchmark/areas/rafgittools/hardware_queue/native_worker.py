@@ -10,7 +10,12 @@ def measure(so, d):
     evidence.require(crc(0,b'123456789',9)==0xe3069283 and q(32768,32768)==16384 and q(-32768,32768)==-16384,'KAT')
     n,limit=evidence.TASKS[d['workload']]
     evidence.require(type(d['rounds'])==int and 1<=d['rounds']<=limit and type(d['samples'])==int and 1<=d['samples']<=7,'worker bounds')
-    args=(d['seed'],n,d['rounds']);ref=f(*args,1);counts=evidence.oracle(*args)
+    args=(d['seed'],n,d['rounds'])
+    if d['workload'] in evidence.bit_workloads.TASKS:
+        native=lib.raf_bitbench;native.argtypes=[ctypes.c_uint64,ctypes.c_uint,ctypes.c_uint,ctypes.c_uint];native.restype=ctypes.c_uint64
+        kind=0 if d['workload']=='crc32c4096' else 1
+        def f(seed,n,rounds,mode):return native(seed,rounds,mode,kind)
+    ref=f(*args,1);counts=evidence.expected_counts(d)
     evidence.require(f(*args,0)==ref==counts['checksum_u64'],'independent differential')
     samples=[]
     for sample in range(d['samples']):

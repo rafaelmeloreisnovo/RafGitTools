@@ -1,7 +1,8 @@
 """Independent algebraic oracle for the bounded synthetic pair benchmark."""
 import hashlib, json, statistics
+import bit_workloads
 MASK=(1<<64)-1
-TASKS={'relmat256':(256,256),'triad20':(3840,4)}
+TASKS={'relmat256':(256,256),'triad20':(3840,4),**bit_workloads.TASKS}
 def require(ok,msg):
     if not ok: raise ValueError(msg)
 def mix(x):
@@ -20,6 +21,9 @@ def oracle(seed,n,rounds):
                 total+=n*prefix+count*(j+1);pairs+=count;prefix+=j;count+=1
         active+=count
     return {'checksum_u64':total&MASK,'active_positions':active,'active_pairs':pairs,'candidate_pairs':rounds*n*(n-1)//2}
+def expected_counts(job):
+    if job['workload'] in bit_workloads.TASKS:return bit_workloads.expected(job,mix)
+    n,_=TASKS[job['workload']];return oracle(job['seed'],n,job['rounds'])
 def canonical(o):return json.dumps(o,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 def sha(b):return hashlib.sha256(b).hexdigest()
 def unique(items):
@@ -32,7 +36,8 @@ def validate(raw,job,expected):
     r=json.loads(raw,object_pairs_hook=unique);require(type(r)==dict and set(r)=={'payload','payload_sha256'},'receipt fields')
     p=r['payload'];require(type(p)==dict and r['payload_sha256']==sha(canonical(p)),'receipt payload hash')
     require(p['schema']=='raf.hardware-receipt.v1' and p['job']==job and p['request_sha256']==expected and p['claim_allowed'] is False and p['state']=='PASS_SCOPED_SYNTHETIC','receipt binding')
-    n,_=TASKS[job['workload']];o=oracle(job['seed'],n,job['rounds'])
+    o=expected_counts(job)
+    if job['workload'] in bit_workloads.TASKS:require(p.get('strategy_labels')==bit_workloads.LABELS[job['workload']],'strategy labels')
     require(type(p['output_checksum_u64'])==int and p['output_checksum_u64']==o['checksum_u64'],'oracle mismatch')
     require(p['rounds_per_sample']==job['rounds'],'rounds')
     samples=p['samples'];require(type(samples)==list and len(samples)==job['samples'],'sample count')

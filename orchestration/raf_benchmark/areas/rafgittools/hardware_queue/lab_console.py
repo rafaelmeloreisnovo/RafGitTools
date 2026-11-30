@@ -16,7 +16,8 @@ def receipt_rows(state):
             if len(raw)>32768: raise ValueError()
             r=json.loads(raw); v=r['payload']
             if not hmac.compare_digest(hashlib.sha256(canonical(v)).hexdigest(),r['payload_sha256']): raise ValueError()
-            rows.append({k:v[k] for k in ('job','machine','samples','dense_median_ns','sparse_median_ns','state','claim_allowed')})
+            row={k:v[k] for k in ('job','machine','samples','dense_median_ns','sparse_median_ns','state','claim_allowed')}
+            row['strategy_labels']=v.get('strategy_labels',['dense','sparse']);rows.append(row)
         except (OSError,ValueError,KeyError,TypeError): bad+=1
     return {'receipts':rows,'invalid':bad}
 

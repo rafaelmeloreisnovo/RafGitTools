@@ -5,7 +5,7 @@ import evidence
 ROOT=pathlib.Path(__file__).resolve().parent
 REPO='rafaelmeloreisnovo/RafGitTools'
 QUEUE='orchestration/raf_benchmark/areas/rafgittools/hardware_queue/requests'
-TASKS={'relmat256':(256,256), 'triad20':(3840,4)}
+TASKS=evidence.TASKS
 def require(ok,msg):
     if not ok: raise ValueError(msg)
 def pairs(p):
@@ -61,6 +61,7 @@ def execute(raw,source_ref,source_blob,state=None,claim_id=None):
             require(type(result)==dict and set(result)=={'samples','checksum','counts'},'worker response')
             samples=result['samples'];ref=result['checksum'];counts=result['counts']
             data={'schema':'raf.hardware-receipt.v1','job':d,'request_ref':source_ref,'request_blob':source_blob,'request_sha256':sha(raw),'kernel_sha256':sha(source),'binary_sha256':sha(so.read_bytes()),'controller_sha256':sha(pathlib.Path(__file__).read_bytes()),'native_worker_sha256':sha((ROOT/'native_worker.py').read_bytes()),'watchdog_seconds':30,'compiler':call([cc,'--version']).decode().splitlines()[0],'machine':platform.machine(),'process_bits':ctypes.sizeof(ctypes.c_void_p)*8,'system':platform.system(),'samples':samples,'dense_median_ns':statistics.median(x['dense_ns'] for x in samples),'sparse_median_ns':statistics.median(x['sparse_ns'] for x in samples),'output_checksum_u64':ref,'work_counts':counts,'measurement_protocol':'RAF_ALTERNATING_ORACLE_V2','rounds_per_sample':d['rounds'],'state':'PASS_SCOPED_SYNTHETIC','claim_allowed':False,'attestation':'TOKEN_VAZIO_INDEPENDENT_DEVICE'}
+            if d['workload'] in evidence.bit_workloads.TASKS:data['strategy_labels']=evidence.bit_workloads.LABELS[d['workload']]
             if claim_id is not None:data['claim_id']=claim_id
             encoded=json.dumps(data,sort_keys=True,separators=(',',':')).encode(); out=json.dumps({'payload':data,'payload_sha256':sha(encoded)},indent=2).encode()
             evidence.validate(out,d,sha(raw))
