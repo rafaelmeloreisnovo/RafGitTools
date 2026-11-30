@@ -1,13 +1,17 @@
 {
   "schema": "rafaelia.provider-capability-environments.v1",
-  "observed_at": "2026-09-28",
+  "observed_at": "2026-10-02",
   "repository": "rafaelmeloreisnovo/RafGitTools",
   "source": "HUMAN_REPORTED_GITHUB_SETTINGS_READBACK",
   "canonical_naming": {
     "secret_names_uppercase": true,
     "environment_display_name": "PAT_ENVIRONMENTS",
     "legacy_case_alias": "Pat_environments",
-    "environment_case_sensitive": false
+    "environment_case_sensitive": false,
+    "distinct_secret_ids": [
+      "PAT_ENV",
+      "PAT_ENVIRONMENTS"
+    ]
   },
   "provider_environment_api_readback": "TOKEN_VAZIO_CONNECTOR_ENDPOINT_UNAVAILABLE",
   "claim_allowed": false,
@@ -72,12 +76,41 @@
         "apply_main_protection",
         "rollback_main_protection"
       ],
-      "issue": 393
+      "issue": 393,
+      "candidate_operations": {
+        "state": "SOURCE_IMPLEMENTED_CI_PROVIDER_NOT_VERIFIED",
+        "operations": [
+          "termux_ruleset_preflight",
+          "federation_ruleset_inventory",
+          "federation_ruleset_plan",
+          "federation_ruleset_apply"
+        ],
+        "scope": "PUBLIC_AUTHORIZED_OWNER_EXACT_REPOSITORY_ID_DEFAULT_HEAD",
+        "write_scope": "ADDITIVE_DEFAULT_BRANCH_DELETION_NON_FAST_FORWARD_ONLY",
+        "requires_approved_plan_digest": true,
+        "private_scope": "TOKEN_VAZIO_PRIVATE_EXECUTOR_REQUIRED",
+        "advanced_rules": "TOKEN_VAZIO_PRODUCER_POLICY_REQUIRED",
+        "provider_write_observed": false,
+        "claim_allowed": false
+      }
+    },
+    {
+      "capability": "environments_secret_reported",
+      "storage_scope": "TOKEN_VAZIO_PROVIDER_SCOPE_PENDING",
+      "environment": "TOKEN_VAZIO_PROVIDER_BINDING_PENDING",
+      "secret": "PAT_ENVIRONMENTS",
+      "state": "HUMAN_REPORTED_PROVIDER_READBACK_PENDING",
+      "allowed_operations": [],
+      "write_allowed": false,
+      "permission_probe_required": true,
+      "source": "HUMAN_REPORTED_CURRENT_SESSION_2026-10-02"
     }
   ],
   "invariants": [
     "NON_PRIVILEGED_JOB_USES_GITHUB_TOKEN_ONLY",
     "PAT_SECRET_IDENTIFIERS_ARE_CANONICAL_UPPERCASE",
+    "PAT_ENV_DISTINCT_FROM_PAT_ENVIRONMENTS",
+    "HUMAN_REPORTED_PAT_REQUIRES_PROVIDER_READBACK_BEFORE_WIRING",
     "PAT_CAPABILITY_MUST_MATCH_STORAGE_SCOPE",
     "NO_PAT_FALLBACK_BETWEEN_CAPABILITIES",
     "SECRET_VALUE_NEVER_PERSISTED_OR_PRINTED",

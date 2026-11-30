@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: RAF Benchmark Lifecycle
+on:
+  push:
+    paths:
+      - 'app/src/main/kotlin/com/rafgittools/benchmark/RafBenchmarkCore.kt'
+      - 'tests/runtime-policy/RAFBenchmarkLifecycleSelftest.kt'
+      - '.github/workflows/raf-benchmark-lifecycle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: |
+          command -v kotlinc
+          mkdir -p "$RUNNER_TEMP/raf-bench"
+          kotlinc app/src/main/kotlin/com/rafgittools/benchmark/RafBenchmarkCore.kt tests/runtime-policy/RAFBenchmarkLifecycleSelftest.kt -include-runtime -d "$RUNNER_TEMP/raf-bench/test.jar"
+          java -jar "$RUNNER_TEMP/raf-bench/test.jar"
