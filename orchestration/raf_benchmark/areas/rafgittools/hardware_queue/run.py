@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Hosted controller; fixed synthetic native workload, no remote code execution."""
-import argparse, base64, ctypes, hashlib, json, os, pathlib, platform, re, shutil, statistics, subprocess, tempfile, time
+import argparse, base64, ctypes, hashlib, json, os, pathlib, platform, re, shutil, statistics, subprocess, tempfile, time, sys
 import evidence
 ROOT=pathlib.Path(__file__).resolve().parent
 REPO='rafaelmeloreisnovo/RafGitTools'
@@ -30,6 +30,10 @@ def fetch(ref,job):
     raw=base64.b64decode(d['content'].replace('\n',''),validate=True)
     require(hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==d['sha'],'blob mismatch')
     return raw,d['sha']
+def watchdog_call(args,raw,timeout):
+    # subprocess.run kills and waits for the direct native child on timeout.
+    # The child starts no subprocess; the parent retains the global compute lock.
+    return subprocess.run(args,input=raw,check=True,timeout=timeout,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
 def sha(b): return hashlib.sha256(b).hexdigest()
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--job',required=True); p.add_argument('--ref',required=True); p.add_argument('--authorize-local',action='store_true'); a=p.parse_args()
@@ -52,19 +56,13 @@ def execute(raw,source_ref,source_blob,state=None):
             so=pathlib.Path(td)/'kernel.so'; source=(ROOT/'kernel.c').read_bytes(); src=pathlib.Path(td)/'kernel.c';src.write_bytes(source)
             cc=shutil.which('clang') or shutil.which('cc'); require(cc is not None,'compiler missing')
             call([cc,'-std=c11','-O2','-Wall','-Wextra','-Werror','-fPIC','-shared',str(src),'-o',str(so)])
-            lib=ctypes.CDLL(str(so)); f=lib.raf_rel; f.argtypes=[ctypes.c_uint64,ctypes.c_uint,ctypes.c_uint,ctypes.c_uint];f.restype=ctypes.c_uint64
-            crc=lib.raf_crc32c;crc.argtypes=[ctypes.c_uint32,ctypes.c_char_p,ctypes.c_uint];crc.restype=ctypes.c_uint32
-            q=lib.raf_q16;q.argtypes=[ctypes.c_int32,ctypes.c_int32];q.restype=ctypes.c_int64
-            require(crc(0,b'123456789',9)==0xe3069283 and q(32768,32768)==16384 and q(-32768,32768)==-16384,'KAT')
-            n=TASKS[d['workload']][0]; args=(d['seed'],n,d['rounds']); ref=f(*args,1); counts=evidence.oracle(*args); require(f(*args,0)==ref==counts['checksum_u64'],'independent differential')
-            samples=[]
-            for sample in range(d['samples']):
-                row={}
-                for mode in ((1,0) if sample%2==0 else (0,1)):
-                    t=time.monotonic_ns(); out=f(*args,mode); elapsed=time.monotonic_ns()-t;require(out==ref and elapsed>0,'result');row['dense_ns' if mode else 'sparse_ns']=elapsed
-                samples.append(row)
-            data={'schema':'raf.hardware-receipt.v1','job':d,'request_ref':source_ref,'request_blob':source_blob,'request_sha256':sha(raw),'kernel_sha256':sha(source),'binary_sha256':sha(so.read_bytes()),'controller_sha256':sha(pathlib.Path(__file__).read_bytes()),'compiler':call([cc,'--version']).decode().splitlines()[0],'machine':platform.machine(),'process_bits':ctypes.sizeof(ctypes.c_void_p)*8,'system':platform.system(),'samples':samples,'dense_median_ns':statistics.median(x['dense_ns'] for x in samples),'sparse_median_ns':statistics.median(x['sparse_ns'] for x in samples),'output_checksum_u64':ref,'work_counts':counts,'measurement_protocol':'RAF_ALTERNATING_ORACLE_V2','rounds_per_sample':d['rounds'],'state':'PASS_SCOPED_SYNTHETIC','claim_allowed':False,'attestation':'TOKEN_VAZIO_INDEPENDENT_DEVICE'}
+            result=watchdog_call([sys.executable,str(ROOT/'native_worker.py'),str(so)],raw,30)
+            result=json.loads(result,object_pairs_hook=pairs)
+            require(type(result)==dict and set(result)=={'samples','checksum','counts'},'worker response')
+            samples=result['samples'];ref=result['checksum'];counts=result['counts']
+            data={'schema':'raf.hardware-receipt.v1','job':d,'request_ref':source_ref,'request_blob':source_blob,'request_sha256':sha(raw),'kernel_sha256':sha(source),'binary_sha256':sha(so.read_bytes()),'controller_sha256':sha(pathlib.Path(__file__).read_bytes()),'native_worker_sha256':sha((ROOT/'native_worker.py').read_bytes()),'watchdog_seconds':30,'compiler':call([cc,'--version']).decode().splitlines()[0],'machine':platform.machine(),'process_bits':ctypes.sizeof(ctypes.c_void_p)*8,'system':platform.system(),'samples':samples,'dense_median_ns':statistics.median(x['dense_ns'] for x in samples),'sparse_median_ns':statistics.median(x['sparse_ns'] for x in samples),'output_checksum_u64':ref,'work_counts':counts,'measurement_protocol':'RAF_ALTERNATING_ORACLE_V2','rounds_per_sample':d['rounds'],'state':'PASS_SCOPED_SYNTHETIC','claim_allowed':False,'attestation':'TOKEN_VAZIO_INDEPENDENT_DEVICE'}
             encoded=json.dumps(data,sort_keys=True,separators=(',',':')).encode(); out=json.dumps({'payload':data,'payload_sha256':sha(encoded)},indent=2).encode()
+            evidence.validate(out,d,sha(raw))
             tmp=pathlib.Path(td)/'receipt.json'
             fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
             with os.fdopen(fd,'wb') as stream:
