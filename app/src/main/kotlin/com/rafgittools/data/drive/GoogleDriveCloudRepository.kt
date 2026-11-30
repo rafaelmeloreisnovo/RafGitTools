@@ -41,6 +41,18 @@ class GoogleDriveCloudRepository(
         const val MAX_SHARDS = 256
         const val MAX_INDEX_BYTES = 32 * 1024 * 1024
         private const val MAX_HTTP_BYTES = 2 * 1024 * 1024
+        internal const val MAX_PAGES_PER_FOLDER = 512
+        internal const val MAX_INVENTORY_PAGES = 10_000
+
+        internal fun checkPageBudget(folderPages: Int, totalPages: Int) {
+            require(folderPages in 1..MAX_PAGES_PER_FOLDER &&
+                totalPages in 1..MAX_INVENTORY_PAGES) { "BLOCKED_DRIVE_PAGE_BUDGET" }
+        }
+
+        internal fun checkedSize(raw: String): Long {
+            require(raw.matches(Regex("[0-9]{1,19}"))) { "BLOCKED_DRIVE_INVALID_SIZE" }
+            return raw.toLongOrNull() ?: throw IllegalArgumentException("BLOCKED_DRIVE_INVALID_SIZE")
+        }
         private val ID_PATTERN = Regex("[A-Za-z0-9_-]{1,256}")
 
         internal fun checkedId(id: String): String {
@@ -150,7 +162,7 @@ class GoogleDriveCloudRepository(
             val mime = f.get("mimeType")?.asString ?: "application/octet-stream"
             val rawSize = f.get("size")
             val size = if (rawSize == null || rawSize.isJsonNull) null
-                else rawSize.asLong.also { require(it >= 0L) { "BLOCKED_DRIVE_NEGATIVE_SIZE" } }
+                else checkedSize(rawSize.asString)
             val permission = f.getAsJsonObject("capabilities")?.get("canAddChildren")
             items += Item(id, name, mime, size,
                 if (permission == null || permission.isJsonNull) null else permission.asBoolean)
@@ -169,14 +181,20 @@ class GoogleDriveCloudRepository(
         val visited = HashSet<String>()
         val paths = HashSet<String>()
         val rows = ArrayList<Row>()
+        val itemIds = HashSet<String>()
+        itemIds.add(source.id)
+        var totalPages = 0
         while (pending.isNotEmpty()) {
             val (folderId, parentPath) = pending.removeFirst()
             if (!visited.add(folderId)) throw IOException("BLOCKED_DRIVE_DUPLICATE_FOLDER")
             var next: String? = null
             val pageTokens = HashSet<String>()
+            var folderPages = 0
             do {
+                checkPageBudget(++folderPages, ++totalPages)
                 val page = list(token, folderId, next, 100)
                 for (item in page.items) {
+                    if (!itemIds.add(item.id)) throw IOException("BLOCKED_DRIVE_DUPLICATE_ITEM_ID")
                     val segment = encodedSegment(item.name)
                     val path = if (parentPath.isBlank()) segment else parentPath + "/" + segment
                     if (!paths.add(path)) throw IOException("BLOCKED_DRIVE_DUPLICATE_PATH")
