@@ -6,6 +6,7 @@ on:
       - 'app/src/main/kotlin/com/rafgittools/MainActivity.kt'
       - 'app/src/main/kotlin/com/rafgittools/ui/screens/home/HomeScreen.kt'
       - 'app/src/main/kotlin/com/rafgittools/ui/screens/setupwizard/GoogleDriveCloudCard.kt'
+      - 'app/src/main/kotlin/com/rafgittools/ui/screens/setupwizard/DriveFirstRunIndexCard.kt'
       - 'app/src/main/kotlin/com/rafgittools/ui/screens/setupwizard/DriveExistingGrantScanCard.kt'
       - 'app/src/main/kotlin/com/rafgittools/setupwizard/GoogleDriveSafGate.kt'
       - 'app/src/main/kotlin/com/rafgittools/navigator/NovoexportSafInventory.kt'
@@ -75,12 +76,10 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
         with:
           packages: ""
-      - name: Android platforms (matching existing canary)
+      - name: Android API 37.1 for shared Compose app
         run: |
           set -euo pipefail
-          if ! sdkmanager 'platforms;android-37' 'build-tools;36.0.0'; then
-            sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
-          fi
+          sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
           yes | sdkmanager --licenses >/dev/null || true
       - name: Build test APK (no distribution)
         run: |
