@@ -5,11 +5,11 @@ def require(ok,msg):
     if not ok:raise ValueError(msg)
 def sha(b):return hashlib.sha256(b).hexdigest()
 def canonical(p):return json.dumps(p,sort_keys=True,separators=(',',':')).encode()
-def validate_receipt(b,d,h):
+def validate_receipt(b,d,h,owner=None):
     r=json.loads(b);p=r['payload'];require(r['payload_sha256']==sha(canonical(p)) and p['job']==d and p['request_sha256']==h,'receipt binding');return r
 fake=types.ModuleType('run');fake.require=require;fake.parse=json.loads;fake.sha=sha
 sys.modules['run']=fake
-adapter=types.ModuleType('supabase_session');adapter.Api=object;adapter.validate_receipt=validate_receipt;sys.modules['supabase_session']=adapter
+adapter=types.ModuleType('supabase_session');adapter.Api=object;adapter.validate_receipt=validate_receipt;adapter.owner_state=lambda owner:None;adapter.owner_ref=lambda owner:'SUPABASE_OWNER_MAILBOX_V2:'+owner;sys.modules['supabase_session']=adapter
 import middleware as m
 owner='owner'; calls=[]
 def job(n):
@@ -32,7 +32,7 @@ class Clock:
 m.time=Clock()
 with tempfile.TemporaryDirectory() as td:
     state=pathlib.Path(td)/'state'
-    def execute(raw,ref,h):
+    def execute(raw,ref,h,state=None):
         d=json.loads(raw);calls.append(d['job_id']);p=dict(job=d,request_sha256=h);f=state/(d['job_id']+'-'+h+'.json');f.write_bytes(canonical(dict(payload=p,payload_sha256=sha(canonical(p)))));return f
     fake.execute=execute;api=Api();m.watch(api,owner,state,1,10)
     assert calls==['A','B'] and len(api.receipts)==2 and api.poll==6
