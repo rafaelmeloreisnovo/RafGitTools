@@ -21,3 +21,7 @@ Replace ref with exact request commit. Use the trusted runner checkout; do not e
 
 ## Authenticated batch session
 After locally reviewing the runner checkout, use `python3 orchestration/raf_benchmark/areas/rafgittools/hardware_queue/session.py --authorize-session`. Reads only JSON from dedicated `benchmark/inbox-v1` at one resolved immutable commit, validates all entries before work, up to 20 jobs, one local authorization for the batch. Skips verified prior receipts; fails closed on malformed jobs or failures. No auto-updating code, no background schedule; new requests are visible on the next session. 120 s subprocess deadline per job; interrupted lock is intentionally retained for inspection. Do not publish hardware receipts. The inbox is public, synthetic-only; private Supabase result channel not provisioned. Cross-compiled freestanding objects are not an APK or a device run.
+
+
+## Local integration test
+`python3 integration_test.py` uses a fake GitHub CLI only for transport; actual C compilation, computation, sampling and receipt readback run locally. Verifies two jobs, repeat skip, malformed entries and corrupt receipt rejection. Not evidence of real GitHub authentication or Android execution. V1 supports at most 20 queued JSON entries in this inbox; a successor partition protocol is needed before growing beyond this cap. No existing APK consent change. Failed jobs terminate the batch and do not receive success receipts.

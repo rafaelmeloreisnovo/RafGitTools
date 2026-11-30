@@ -39,6 +39,7 @@ def main():
     receipt=state/(a.job+'-'+sha(raw)+'.json'); require(not receipt.exists(),'already receipted')
     lock=state/'run.lock'; fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600); os.close(fd)
     try:
+        require(not receipt.exists(),'already receipted after lock')
         with tempfile.TemporaryDirectory(dir=state) as td:
             so=pathlib.Path(td)/'kernel.so'; source=(ROOT/'kernel.c').read_bytes(); src=pathlib.Path(td)/'kernel.c';src.write_bytes(source)
             cc=shutil.which('clang') or shutil.which('cc'); require(cc is not None,'compiler missing')
