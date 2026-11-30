@@ -4,10 +4,11 @@ set -eu
 export LC_ALL=C
 [ "$#" -eq 1 ] || { echo 'usage: sh scripts/termux/build_bootstrap_ninja.sh TERMUX_CHECKOUT' >&2; exit 64; }
 root=$(CDPATH= cd -- "$1" && pwd)
-pin=21d8feaff9b2a45a34170788d5e9243dcf1ded1b
+pin=5b1abab199e64a05631baebf77d58026545eff4b
 [ "$(git -C "$root" rev-parse HEAD)" = "$pin" ] || { echo "BLOCKED: expected Termux candidate $pin" >&2; exit 65; }
 # The checkout must be clean across all tracked source and build inputs.
-[ -z "$(git -C "$root" status --porcelain --untracked-files=all)" ] || { echo 'BLOCKED: dirty Termux checkout' >&2; exit 65; }
+state=$(git -C "$root" status --porcelain --untracked-files=all)
+[ -z "$state" ] || { echo 'BLOCKED: dirty Termux checkout' >&2; exit 65; }
 # Never allow inherited dry-run / ignore-errors flags to masquerade as a build.
 unset MAKEFLAGS MFLAGS GNUMAKEFLAGS MAKEFILES
 # Use a fresh ignored build directory to avoid inheriting stale/tampered Ninja outputs.
