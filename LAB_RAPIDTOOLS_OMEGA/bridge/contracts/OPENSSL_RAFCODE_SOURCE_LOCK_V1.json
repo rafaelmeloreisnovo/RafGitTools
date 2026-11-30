@@ -23,7 +23,7 @@
         "rafcode/freestanding/src/raf_fs_codec.c": "1a6da1f2216af7a52910e6c2e2657696785949b7",
         "rafcode/freestanding/tests/host_test.c": "2a9c9cfd3d00790c317759d8763532f0012b42de",
         "rafcode/freestanding/verify.sh": "7fbbddda286ab2ea899272ee4338d346d8df0632",
-        "rafcode/freestanding/verify_cross.sh": "efadd2ade9f52097769344513b63598731b3929b7"
+        "rafcode/freestanding/verify_cross.sh": "efadd2ade9f52097769344513b63598731b3929b"
       },
       "wire_bytes": 24,
       "api": [

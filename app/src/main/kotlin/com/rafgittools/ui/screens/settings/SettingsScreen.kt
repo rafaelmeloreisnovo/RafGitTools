@@ -106,6 +106,25 @@ fun SettingsScreen(
                 .padding(padding),
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
+            // Existing benchmark operator; no automatic execution or permission change.
+            item {
+                SettingsSectionHeader(title = "RAFCODEΦ · Execução e silício")
+            }
+            item {
+                ClickableSettingsItem(
+                    icon = Icons.Default.Code,
+                    title = "Laboratório de benchmark",
+                    subtitle = "Abrir operador existente · execução por confirmação humana",
+                    onClick = { context.startActivity(Intent(context, com.rafgittools.RafBenchmarkActivity::class.java)) }
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("Seleção de runtime · ARM64") },
+                    supportingContent = { Text("ART/DEX · ELF escalar · NEON · GPU · TCG · KVM · GZVM. Política comparativa local; integração dos executores ainda não verificada.") }
+                )
+            }
+
             // Appearance Section
             item {
                 SettingsSectionHeader(title = stringResource(R.string.settings_section_appearance))
