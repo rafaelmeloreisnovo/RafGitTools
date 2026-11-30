@@ -4,6 +4,7 @@ import argparse, getpass, json, os, pathlib, re, urllib.request, urllib.error, u
 import run
 import evidence
 from claim import reserve
+from receipt_delivery import deliver
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 class Api:
@@ -63,8 +64,7 @@ def dispatch(api,owner):
         run.require(local.is_file() and not local.is_symlink(),'local receipt file')
         with local.open('rb') as stream:b=stream.read(32769)
         run.require(len(b)<=32768,'receipt size');validate_receipt(b,d,h,owner,cid)
-        api.request('/rest/v1/raf_bench_receipts_v1',{'job_id':job,'owner_id':owner,'request_sha256':h,'receipt_text':b.decode('utf-8'),'receipt_sha256':run.sha(b)},'POST')
-        reread=api.request(path);run.require(len(reread)==1 and reread[0]['receipt_text'].encode()==b and reread[0]['receipt_sha256']==run.sha(b),'server readback')
+        deliver(api,job,owner,h,b)
         print('RECEIPTED',job,run.sha(b))
     print('SESSION_COMPLETE',len(todo))
 def main():

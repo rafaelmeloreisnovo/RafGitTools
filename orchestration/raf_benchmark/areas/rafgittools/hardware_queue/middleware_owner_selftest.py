@@ -12,7 +12,7 @@ class Clock:
     def time(self):return self.t
     def sleep(self,d):self.t+=d
 class Api:
-    def __init__(self):self.events=[];self.receipts={};self.claims={};self.poll=0
+    def __init__(self):self.events=[];self.receipts={};self.claims={};self.poll=0;self.lost_ack=True
     def request(self,path,body=None,method='GET'):
         if path==claim.BASE and method=='POST':
             assert body['job_id'] not in self.claims;self.claims[body['job_id']]=body;return None
@@ -21,12 +21,15 @@ class Api:
         if path==m.PENDING:
             self.poll+=1;return [job(n,A) for n in (['A'] if self.poll==1 else ['A','B']) if n not in self.receipts]
         if path==m.EVENTS:self.events.append(body);return None
-        if path==m.RECEIPTS:self.receipts[body['job_id']]=body;return None
+        if path==m.RECEIPTS:
+            self.receipts[body['job_id']]=body
+            if self.lost_ack:self.lost_ack=False;raise RuntimeError('lost ACK after commit')
+            return None
         j=path.rsplit('=eq.',1)[-1];return [self.receipts[j]] if j in self.receipts else []
 with tempfile.TemporaryDirectory() as td:
     os.environ['HOME']=td;state=s.owner_state(A);other=s.owner_state(B);m.time=Clock();api=Api()
     m.watch(api,A,state,1,10)
-    assert len(api.receipts)==2 and len(list(state.glob('*.json')))==2 and not list(other.glob('*.json'))
+    assert not api.lost_ack and len(api.receipts)==2 and len(list(state.glob('*.json')))==2 and not list(other.glob('*.json'))
     assert [e['event_type'] for e in api.events]==['SESSION_STARTED','JOB_STARTED','JOB_RETURNED','JOB_STARTED','JOB_RETURNED','SESSION_STOPPED']
     assert api.events[-1]['code']=='TIME_LIMIT' and not (state/'middleware.lock').exists()
     for row in api.receipts.values():
