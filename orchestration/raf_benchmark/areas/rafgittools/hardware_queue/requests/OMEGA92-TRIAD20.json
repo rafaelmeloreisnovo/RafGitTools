@@ -1,0 +1,10 @@
+{
+  "schema": "raf.hardware-bench.v1",
+  "job_id": "OMEGA92-TRIAD20",
+  "workload": "triad20",
+  "rounds": 2,
+  "samples": 5,
+  "seed": 42,
+  "input": "SYNTHETIC_ONLY",
+  "claim_allowed": false
+}
