@@ -19,12 +19,17 @@ with tempfile.TemporaryDirectory() as td:
     os.environ['HOME']=td;api=Api()
     try:s.dispatch(api,OWNER);raise AssertionError('failure hidden')
     except RuntimeError:pass
-    state=pathlib.Path(td)/'.local/state/rafbenchmark';files=list(state.glob('*.json'));assert len(files)==1 and not api.receipts
+    state=s.owner_state(OWNER);files=list(state.glob('*.json'));assert len(files)==1 and not api.receipts
     original=files[0].read_bytes();s.dispatch(api,OWNER);assert len(api.receipts)==2 and files[0].read_bytes()==original
     s.dispatch(api,OWNER);assert len(list(state.glob('*.json')))==2
     for row in api.receipts.values():
         p=json.loads(row['receipt_text'])['payload'];assert p['output_checksum_u64']>0 and len(p['samples'])==2 and p['claim_allowed'] is False
         print(p['job']['job_id'],p['output_checksum_u64'],p['dense_median_ns'],p['sparse_median_ns'])
+    other='00000000-0000-4000-8000-000000000102'
+    assert s.owner_state(other)!=state and not list(s.owner_state(other).glob('*.json'))
+    row=api.receipts['SYNTH-A'];raw=row['receipt_text'].encode();job=json.loads(row['receipt_text'])['payload']['job']
+    try:s.validate_receipt(raw,job,row['request_sha256'],other);raise AssertionError('cross-owner receipt accepted')
+    except ValueError:pass
     api.jobs[0]['owner_id']='wrong'
     try:s.dispatch(api,OWNER);raise AssertionError('owner mismatch accepted')
     except ValueError:pass

@@ -36,12 +36,16 @@ def main():
     require(a.authorize_local,'local consent required')
     raw,blob=fetch(a.ref,a.job); d=parse(raw); require(d['job_id']==a.job,'job mismatch')
     print(execute(raw,a.ref,blob))
-def execute(raw,source_ref,source_blob):
+def execute(raw,source_ref,source_blob,state=None):
     d=parse(raw); job=d['job_id']
-    state=pathlib.Path.home()/'.local/state/rafbenchmark'; state.mkdir(parents=True,exist_ok=True,mode=0o700)
+    state=pathlib.Path.home()/'.local/state/rafbenchmark' if state is None else pathlib.Path(state)
+    state.mkdir(parents=True,exist_ok=True,mode=0o700)
     require(state.is_dir() and not state.is_symlink() and state.stat().st_uid==os.getuid() and state.stat().st_mode&0o077==0,'private state')
     receipt=state/(job+'-'+sha(raw)+'.json'); require(not receipt.exists(),'already receipted')
-    lock=state/'run.lock'; fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600); os.close(fd)
+    root=pathlib.Path.home()/'.local/state/rafbenchmark'
+    root.mkdir(parents=True,exist_ok=True,mode=0o700)
+    require(root.is_dir() and not root.is_symlink() and root.stat().st_uid==os.getuid() and root.stat().st_mode&0o077==0,'private global state')
+    lock=root/'run.lock'; fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600); os.close(fd)
     try:
         require(not receipt.exists(),'already receipted after lock')
         with tempfile.TemporaryDirectory(dir=state) as td:

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Loopback-only console. Private local receipts; local model is text-only."""
 import argparse, hashlib, hmac, http.server, json, pathlib, re, secrets, urllib.request
+from supabase_session import owner_state
 MAX=65536
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
@@ -63,9 +64,9 @@ def make_server(state,port,model_port=None,model=None):
     server=http.server.HTTPServer(('127.0.0.1',port),Handler);return server,token
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8765);p.add_argument('--model-port',type=int);p.add_argument('--model');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8765);p.add_argument('--model-port',type=int);p.add_argument('--model');p.add_argument('--owner');a=p.parse_args()
     if (a.model_port is None)!=(a.model is None):p.error('model and model-port must be paired')
-    state=pathlib.Path.home()/'.local/state/rafbenchmark';s,t=make_server(state,a.port,a.model_port,a.model)
+    state=owner_state(a.owner) if a.owner else pathlib.Path.home()/'.local/state/rafbenchmark';s,t=make_server(state,a.port,a.model_port,a.model)
     print(f'http://127.0.0.1:{s.server_port}/#{t}',flush=True)
     try:s.serve_forever()
     except KeyboardInterrupt:pass
