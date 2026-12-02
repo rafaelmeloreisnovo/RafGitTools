@@ -58,3 +58,13 @@ external changes, streaming larger files, Android adapter, and authenticated
 cross-platform broker/queue remain pending. Rollback: retain branch and private
 receipts, reconcile reserved destination ID, disable worker; append successor.
 No force push, deletion, merge, release, or claim promotion.
+
+## Custody clarification (additive)
+
+The earlier prohibition on storing private plans, IDs or receipts in Drive
+applies to unapproved or broadly accessible destinations. The established
+private custody outbox may hold minimum necessary, explicitly authorized
+receipts and source/destination locators after its ACL is checked. Credentials
+must never be written to any receipt, Drive folder, Git history or public log.
+Historical-source copies do not imply original removal, freed quota, or
+project lifecycle changes.

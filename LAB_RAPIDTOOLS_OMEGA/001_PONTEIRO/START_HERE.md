@@ -27,3 +27,18 @@ This lab does not modify AndroidManifest, launchers, K-Secrets, PR status, repo 
 No merge, auto agent dispatch, secrets, hardware attestations or scientific promotion.
 SOURCE != ARTIFACT != EXECUTION != EVIDENCE != CLAIM; TOKEN_VAZIO != 0.
 Rollback: close the lab draft without merge. No historical deletion.
+
+## Manual custody route — scoped GitHub to Drive V1
+
+Use the existing [custody contract](../bridge/docs/GITHUB_DRIVE_CUSTODY_V1.md)
+and `bridge/git_drive_custody_v1.py` when the task requires an exact source
+file to a privately approved Drive folder. Resolve Mapa authority, local
+CURRENT_STATE, immutable repository/commit/path/blob and destination ACL.
+Inspect first; only the exact confirmed plan authorizes one hosted copy.
+Keep the existing metadata-only worker separate. No implicit archive sweep.
+For GPT Library or Project files, use the authorized file surface, enumerate
+the scoped metadata and preserve source IDs; copy before readback, keep original
+and project references until retention authority is established. Do not infer
+obsolescence from date or naming. Private custody receipts belong in the
+existing private outbox, not this public repository. Synthetic local tests do
+not prove live API/Android integration. claim_allowed=false.
