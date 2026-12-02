@@ -7,7 +7,6 @@ Run with python -m LAB_RAPIDTOOLS_OMEGA.bridge.informational_tree_local_apply_v1
 from __future__ import annotations
 
 import argparse
-import hashlib
 import hmac
 import json
 import os
@@ -35,7 +34,7 @@ def exact_plan(source, plan):
             parts = tuple(path.split("/"))
             require(parts[0] == "TREE" and all(
                 p and p not in (".", "..") and len(p.encode("utf-8")) <= 255
-                and "\\\" not in p and "\x00" not in p for p in parts), "PATH_SEGMENT")
+                and chr(92) not in p and chr(0) not in p for p in parts), "PATH_SEGMENT")
             for end in range(1, len(parts) + 1):
                 paths.add(parts[:end])
     require(len(paths) <= MAX_DIRS, "APPLY_DIR_LIMIT")
@@ -56,6 +55,7 @@ def binding(source, plan, root, fd, expires_at):
 
 
 def check_time(expires_at):
+    require(type(expires_at) is int, "EXPIRY_TYPE")
     now = int(time.time())
     require(now < expires_at <= now + 3600, "EXPIRED_OR_TOO_LONG")
 
