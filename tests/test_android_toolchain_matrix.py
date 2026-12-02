@@ -29,8 +29,25 @@ class AndroidToolchainMatrixTest(unittest.TestCase):
                                (ROOT / "app/build.gradle").read_text(encoding="utf-8"))
         for field, value in (("promotion", "RELEASE"), ("admission", "PRODUCTION"), ("claim_allowed", True)):
             invalid = json.loads(json.dumps(matrix))
-            invalid["ci_candidates"][0][field] = value
+            matches = [entry for entry in invalid["ci_candidates"]
+                       if all(entry.get(key) == val for key, val in observed.items())]
+            self.assertEqual(len(matches), 1)
+            matches[0][field] = value
             self.assertEqual(MOD.validate(observed, invalid)["status"], "FAIL")
+
+    def test_mockk_candidate_preserves_baseline_and_rejects_unknown_versions(self):
+        matrix = json.loads((ROOT / "configs/android-toolchain-matrix.json").read_text(encoding="utf-8"))
+        observed = MOD.observe((ROOT / "build.gradle").read_text(encoding="utf-8"),
+                               (ROOT / "app/build.gradle").read_text(encoding="utf-8"))
+        for version in ("1.13.10", "1.14.12"):
+            result = MOD.validate(dict(observed, mockk=version), matrix)
+            self.assertEqual(result["status"], "PASS")
+            self.assertEqual(result["promotion"], "HOLD")
+            self.assertFalse(result["claim_allowed"])
+        for changed in (dict(observed, mockk="1.14.13"),
+                        dict(observed, mockk_artifact="mockk"),
+                        dict(observed, ksp="2.3.99")):
+            self.assertEqual(MOD.validate(changed, matrix)["status"], "FAIL")
 
     def test_isolated_kotlin_2420_bump_fails_closed(self):
         matrix = json.loads(
