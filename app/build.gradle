@@ -67,7 +67,11 @@ android {
 
     // API 37 is required by the current AAR dependency set (AGP 9.1.1 candidate).
     // Compile SDK only; preserve targetSdk/minSdk and runtime behavior until review.
-    compileSdk 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId "com.rafgittools"
