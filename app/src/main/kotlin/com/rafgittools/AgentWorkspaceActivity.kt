@@ -11,6 +11,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.rafgittools.bridge.AgentWorkspaceExportGate
+import com.rafgittools.bridge.AgentWorkspaceReturnGate
+import com.rafgittools.navigator.DeltaEmptyOmegaPiMu
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,6 +89,53 @@ class AgentWorkspaceActivity : ComponentActivity() {
             }
         }
 
+    private val openReceipt =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            val binding = exportState.returnBinding
+            exportState.returnBinding = null
+            if (uri == null || binding == null) {
+                exportState.busy = false
+                exportState.returnStatus = "TOKEN_VAZIO — retorno não selecionado ou contexto perdido"
+                return@registerForActivityResult
+            }
+            lifecycleScope.launch {
+                try {
+                    val matched = withContext(Dispatchers.IO) {
+                        contentResolver.openInputStream(uri)?.buffered()?.use {
+                            AgentWorkspaceReturnGate.matches(it, binding.first, binding.second)
+                        } ?: false
+                    }
+                    exportState.returnStatus = if (matched)
+                        "ADMISSION_MATCH_ONLY — origem não autenticada; execução não comprovada"
+                    else "BLOCKED — recibo divergente ou não canônico"
+                } catch (cancelled: CancellationException) {
+                    exportState.returnStatus = "TOKEN_VAZIO — leitura interrompida"
+                    throw cancelled
+                } catch (_: Exception) {
+                    exportState.returnStatus = "BLOCKED — leitura não confirmada"
+                } finally {
+                    exportState.busy = false
+                }
+            }
+        }
+
+    private fun inspectReturn(proposal: String) {
+        if (exportState.busy || exportState.proposedJson != proposal) return
+        try {
+            val obj = JSONObject(proposal)
+            val binding = obj.getString("interaction_id") to obj.getString("intent_sha256")
+            AgentWorkspaceReturnGate.expected(binding.first, binding.second)
+            exportState.returnBinding = binding
+            exportState.returnStatus = "TOKEN_VAZIO — aguardando seleção"
+            exportState.busy = true
+            openReceipt.launch(arrayOf("application/json", "text/plain"))
+        } catch (_: Exception) {
+            exportState.returnBinding = null
+            exportState.busy = false
+            exportState.returnStatus = "BLOCKED — não foi possível abrir o retorno"
+        }
+    }
+
     private fun export(snapshot: String, filename: String) {
         if (exportState.busy) return
         try {
@@ -106,12 +155,11 @@ class AgentWorkspaceActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             RafGitToolsTheme {
-                var intent by remember { mutableStateOf("") }
-                var preparedIntent by remember { mutableStateOf("") }
-                var proposedJson by remember { mutableStateOf<String?>(null) }
+                val intent = exportState.intent
+                val proposedJson = exportState.proposedJson
                 val valid = intent.isNotBlank() &&
                     intent.toByteArray(Charsets.UTF_8).size <= MAX_INTENT_BYTES
-                val readyToExport = proposedJson != null && intent.trim() == preparedIntent
+                val readyToExport = proposedJson != null && intent.trim() == exportState.preparedIntent
 
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Scaffold(topBar = { TopAppBar(title = { Text("RAFAELIA Agent Workspace") }) }) { padding ->
@@ -130,7 +178,8 @@ class AgentWorkspaceActivity : ComponentActivity() {
                             )
                             OutlinedTextField(
                                 value = intent,
-                                onValueChange = { intent = it; proposedJson = null },
+                                onValueChange = { exportState.editIntent(it) },
+                                enabled = !exportState.busy,
                                 label = { Text("Intenção / tarefa") },
                                 minLines = 4,
                                 modifier = Modifier.fillMaxWidth()
@@ -141,10 +190,11 @@ class AgentWorkspaceActivity : ComponentActivity() {
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Button(
-                                enabled = valid,
+                                enabled = valid && !exportState.busy && !readyToExport,
                                 onClick = {
-                                    preparedIntent = intent.trim()
-                                    proposedJson = envelope(preparedIntent)
+                                    val prepared = intent.trim()
+                                    val proposal = envelope(prepared)
+                                    exportState.prepare(prepared, proposal)
                                 }
                             ) { Text("Preparar proposta para revisão") }
                             proposedJson?.let { proposal ->
@@ -157,6 +207,17 @@ class AgentWorkspaceActivity : ComponentActivity() {
                                         export(proposal, "RAFAELIA-REQ-$id.json")
                                     }
                                 ) { Text("Salvar JSON no Drive ou armazenamento escolhido") }
+                                exportState.gapState?.gaps?.singleOrNull()?.let { gap ->
+                                    Text("Δ∅: ${gap.gapId} — ABERTO")
+                                    Text(gap.reason, style = MaterialTheme.typography.bodySmall)
+                                }
+                                Button(enabled = readyToExport && !exportState.busy,
+                                    onClick = { inspectReturn(proposal) }) {
+                                    Text("Selecionar recibo de admissão (SAF)")
+                                }
+                                Text(exportState.returnStatus, style = MaterialTheme.typography.bodySmall)
+                                Text("Conferir um recibo de admissão não encerra a lacuna nem autoriza execução.",
+                                    style = MaterialTheme.typography.bodySmall)
                             }
                             Spacer(Modifier.height(8.dp))
                             ScopedDrivePlanPanel { plan ->
@@ -255,4 +316,51 @@ private fun ScopedDrivePlanPanel(export: (String) -> Unit) {
 class AgentWorkspaceExportState : ViewModel() {
     var pending: String? = null
     var busy by mutableStateOf(false)
+    var intent by mutableStateOf("")
+        private set
+    var preparedIntent by mutableStateOf("")
+        private set
+    var proposedJson by mutableStateOf<String?>(null)
+        private set
+    var returnBinding: Pair<String, String>? = null
+    var returnStatus by mutableStateOf("TOKEN_VAZIO — recibo não observado")
+    var gapState by mutableStateOf<DeltaEmptyOmegaPiMu.State?>(null)
+        private set
+
+    fun editIntent(value: String) {
+        if (busy || value == intent) return
+        intent = value
+        preparedIntent = ""
+        proposedJson = null
+        gapState = null // current UI projection only; exported proposals remain untouched
+        returnStatus = "TOKEN_VAZIO — nova intenção"
+    }
+
+    fun prepare(prepared: String, proposal: String) {
+        check(!busy && prepared == intent.trim())
+        val obj = JSONObject(proposal)
+        val id = obj.getString("interaction_id")
+        val binding = obj.getString("intent_sha256")
+        AgentWorkspaceReturnGate.expected(id, binding)
+        val gap = DeltaEmptyOmegaPiMu.TokenVazio(
+            gapId = "EXECUTION-$id",
+            reason = "Aprovação e execução ainda não comprovadas",
+            expectedRef = "execution-receipt:$id",
+            closureRoute = "human-reviewed authenticated evidence"
+        )
+        val state = DeltaEmptyOmegaPiMu.apply(
+            DeltaEmptyOmegaPiMu.State("workspace:$id"),
+            DeltaEmptyOmegaPiMu.Delta(
+                deltaId = "open:$id",
+                kind = DeltaEmptyOmegaPiMu.DeltaKind.TOKEN_VAZIO_OPEN,
+                muId = id,
+                provenance = DeltaEmptyOmegaPiMu.Provenance("workspace:proposal:$id"),
+                gap = gap
+            )
+        )
+        preparedIntent = prepared
+        proposedJson = proposal
+        gapState = state
+        returnStatus = "TOKEN_VAZIO — recibo não observado"
+    }
 }
