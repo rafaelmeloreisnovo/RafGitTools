@@ -106,6 +106,9 @@ fun HomeScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 actions = {
+                    IconButton(onClick = onNavigateToAgentWorkspace) {
+                        Icon(Icons.Default.Edit, contentDescription = "Agent Workspace")
+                    }
                     IconButton(onClick = onNavigateToActions) {
                         Icon(Icons.Default.PlayArrow, contentDescription = "Raf Actions")
                     }
