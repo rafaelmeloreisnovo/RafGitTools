@@ -5,6 +5,10 @@ on:
       - 'app/src/main/kotlin/com/rafgittools/AgentWorkspaceActivity.kt'
       - 'app/src/main/kotlin/com/rafgittools/bridge/AgentWorkspaceExportGate.kt'
       - 'app/src/test/kotlin/com/rafgittools/bridge/AgentWorkspaceExportGateTest.kt'
+      - 'app/src/main/kotlin/com/rafgittools/bridge/AgentWorkspaceReturnGate.kt'
+      - 'app/src/test/kotlin/com/rafgittools/bridge/AgentWorkspaceReturnGateTest.kt'
+      - 'app/src/main/kotlin/com/rafgittools/navigator/DeltaEmptyOmegaPiMu.kt'
+      - 'app/src/test/kotlin/com/rafgittools/navigator/DeltaEmptyOmegaPiMuTest.kt'
       - 'app/src/main/kotlin/com/rafgittools/MainActivity.kt'
       - 'app/src/main/kotlin/com/rafgittools/ui/screens/home/HomeScreen.kt'
       - 'app/src/main/kotlin/com/rafgittools/ui/screens/setupwizard/GoogleDriveCloudCard.kt'
@@ -90,7 +94,7 @@ jobs:
           printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
           ./gradlew --no-daemon assembleDevDebug --stacktrace
       - name: Run bounded SAF export unit tests
-        run: ./gradlew --no-daemon testDevDebugUnitTest --tests 'com.rafgittools.bridge.AgentWorkspaceExportGateTest' --stacktrace
+        run: ./gradlew --no-daemon testDevDebugUnitTest --tests 'com.rafgittools.bridge.AgentWorkspaceExportGateTest' --tests 'com.rafgittools.bridge.AgentWorkspaceReturnGateTest' --tests 'com.rafgittools.navigator.DeltaEmptyOmegaPiMuTest' --stacktrace
       - name: Verify actual APK and SHA256
         run: |
           set -euo pipefail
