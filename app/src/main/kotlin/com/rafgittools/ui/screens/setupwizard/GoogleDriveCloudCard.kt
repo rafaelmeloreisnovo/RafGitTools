@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -213,6 +214,12 @@ fun GoogleDriveCloudCard() {
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !busy
                     ) { Text("Carregar próxima página do Google Drive") }
+                }
+
+                accessToken?.let { token ->
+                    key(current.id, token) {
+                        PrivateWorkCard(drive, token, current, busy) { busy = it }
+                    }
                 }
 
                 Text(
