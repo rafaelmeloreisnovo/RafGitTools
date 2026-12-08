@@ -97,7 +97,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if not args.proposal.is_file() or args.proposal.stat().st_size > MAX_BYTES:
             raise AdmissionError("DENY_FILE_SIZE")
-        raw = args.proposal.read_bytes()
+        # Enforce the bound on the actual read, not only on a racy stat.
+        with args.proposal.open("rb") as stream:
+            raw = stream.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            raise AdmissionError("DENY_FILE_SIZE")
         # Reject duplicate object keys instead of letting JSON last-key-wins.
         def unique_pairs(pairs):
             out = {}
@@ -109,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
         obj = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs,
                          parse_constant=lambda _: (_ for _ in ()).throw(AdmissionError("DENY_NONFINITE")))
         receipt = admission_receipt(obj)
-    except (AdmissionError, UnicodeError, OSError, json.JSONDecodeError, TypeError, OverflowError) as exc:
+    except (AdmissionError, UnicodeError, OSError, json.JSONDecodeError, TypeError, OverflowError, RecursionError) as exc:
         # No source payload or exception message is echoed (may contain secrets).
         print("AGENT_ADMISSION=BLOCKED", file=sys.stderr)
         return 3
