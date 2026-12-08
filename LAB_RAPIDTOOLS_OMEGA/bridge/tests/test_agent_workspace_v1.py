@@ -128,6 +128,20 @@ class AgentWorkspaceAdmissionTest(unittest.TestCase):
             p.write_bytes(b"a" * (sut.MAX_BYTES + 1))
             self.assertEqual(sut.main([str(p)]), 3)
 
+    def test_cli_rejects_deep_nesting_without_traceback(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "proposal.json"
+            p.write_text("[" * 3000 + "0" + "]" * 3000, encoding="utf-8")
+            self.assertEqual(sut.main([str(p)]), 3)
+
+    def test_cli_rechecks_actual_read_size(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "proposal.json"
+            p.write_bytes(b"a")
+            with patch.object(Path, "open", return_value=__import__("io").BytesIO(b"a" * (sut.MAX_BYTES + 1))):
+                self.assertEqual(sut.main([str(p)]), 3)
+
     def test_unicode_hash_matches_android_utf8(self):
         d = valid_proposal()
         d["intent"] = "Δ Ω 空 🌱"
