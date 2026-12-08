@@ -3,6 +3,14 @@ package com.rafgittools
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.viewModels
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.rafgittools.bridge.AgentWorkspaceExportGate
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,23 +58,48 @@ import java.util.UUID
  * without storing a Google credential or downloading their corpus.
  */
 class AgentWorkspaceActivity : ComponentActivity() {
-    private var pendingExport: String? = null
+    private val exportState: AgentWorkspaceExportState by viewModels()
 
     private val createDocument =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
-            val snapshot = pendingExport
-            pendingExport = null
-            if (uri == null || snapshot == null) return@registerForActivityResult
-            try {
-                contentResolver.openOutputStream(uri, "w")?.use { stream ->
-                    stream.write(snapshot.toByteArray(Charsets.UTF_8))
-                    stream.flush()
-                } ?: error("Provider rejected write")
-                Toast.makeText(this, "Proposta ou plano salvo; ainda não executado", Toast.LENGTH_LONG).show()
-            } catch (_: Exception) {
-                Toast.makeText(this, "Falha ao salvar: proposta continua local", Toast.LENGTH_LONG).show()
+            val snapshot = exportState.pending
+            exportState.pending = null
+            if (uri == null || snapshot == null) {
+                exportState.busy = false
+                if (uri != null) Toast.makeText(this, "Proposta não recuperada; exportação não confirmada", Toast.LENGTH_LONG).show()
+                return@registerForActivityResult
+            }
+            lifecycleScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        AgentWorkspaceExportGate.writeAndVerify(snapshot,
+                            { contentResolver.openOutputStream(uri, "w") },
+                            { contentResolver.openInputStream(uri)?.buffered() })
+                    }
+                    Toast.makeText(this@AgentWorkspaceActivity, "Bytes conferidos por SAF; ainda não executado", Toast.LENGTH_LONG).show()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Toast.makeText(this@AgentWorkspaceActivity, "Exportação não confirmada; verifique o destino antes de repetir", Toast.LENGTH_LONG).show()
+                } finally {
+                    exportState.busy = false
+                }
             }
         }
+
+    private fun export(snapshot: String, filename: String) {
+        if (exportState.busy) return
+        try {
+            AgentWorkspaceExportGate.payload(snapshot)
+            exportState.pending = snapshot
+            exportState.busy = true
+            createDocument.launch(filename)
+        } catch (_: Exception) {
+            exportState.pending = null
+            exportState.busy = false
+            Toast.makeText(this, "Exportação não iniciada", Toast.LENGTH_LONG).show()
+        }
+    }
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -118,19 +151,17 @@ class AgentWorkspaceActivity : ComponentActivity() {
                                 Text("Estado: PENDING_HUMAN / NOT_EXECUTED")
                                 Text(proposal, style = MaterialTheme.typography.bodySmall)
                                 Button(
-                                    enabled = readyToExport,
+                                    enabled = readyToExport && !exportState.busy,
                                     onClick = {
-                                        pendingExport = proposal
                                         val id = JSONObject(proposal).getString("interaction_id")
-                                        createDocument.launch("RAFAELIA-REQ-$id.json")
+                                        export(proposal, "RAFAELIA-REQ-$id.json")
                                     }
                                 ) { Text("Salvar JSON no Drive ou armazenamento escolhido") }
                             }
                             Spacer(Modifier.height(8.dp))
                             ScopedDrivePlanPanel { plan ->
-                                pendingExport = plan
                                 val id = JSONObject(plan).getString("request_id")
-                                createDocument.launch("RAFAELIA-SCOPE-$id.json")
+                                export(plan, "RAFAELIA-SCOPE-$id.json")
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -218,4 +249,10 @@ private fun ScopedDrivePlanPanel(export: (String) -> Unit) {
         Button(onClick = { export(snapshot) }) { Text("Enviar plano para aprovação") }
     }
     Text("O operador autenticado deve validar a raiz, confirmar o hash e emitir a autorização. O APK não possui a chave do broker.")
+}
+
+/** In-memory only: no proposal body in saved-instance-state or disk. */
+class AgentWorkspaceExportState : ViewModel() {
+    var pending: String? = null
+    var busy by mutableStateOf(false)
 }
