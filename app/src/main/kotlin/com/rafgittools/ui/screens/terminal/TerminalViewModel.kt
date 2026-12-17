@@ -81,6 +81,10 @@ class TerminalViewModel @Inject constructor() : ViewModel() {
         if (_isRunning.value) return
         val command = rawInput.trim()
         if (command.isBlank()) return
+        if (command.length > 8192) {
+            appendLine(TerminalLine.Error("Command exceeds input limit"))
+            return
+        }
 
         _currentInput.value = ""
         appendLine(TerminalLine.Input("$PROMPT$command"))
@@ -151,13 +155,15 @@ class TerminalViewModel @Inject constructor() : ViewModel() {
         val help = """
 Available commands:
   Read-only git operations:
+    Git uses the built-in read-only JGit engine (no external Git binary).
     git status          — show working tree status
     git log --oneline   — compact commit history
     git diff            — show unstaged changes
-    git show <ref>      — show object content
+    git show <ref>      — show commit summary or small blob
     git rev-parse HEAD  — resolve ref to hash
     git ls-files        — list tracked files
-    git grep <pattern>  — search in tracked files
+    git grep <pattern>  — literal search in bounded tracked blobs
+    git branch          — list local branches
     git blame <file>    — annotate file with commit info
 
   File operations:

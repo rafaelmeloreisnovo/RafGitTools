@@ -150,11 +150,11 @@ class FileBrowserViewModel @Inject constructor(
                         repositoryOrCorpus = targetRepo,
                         refOrGeneration = targetRef,
                         pathOrLocator = file.path,
-                        objectId = file.sha,
+                        objectId = content.objectId,
                         visibility = ResourceVisibility.LOCAL_ONLY
                     ),
                     title = file.name,
-                    baseObjectId = file.sha
+                    baseObjectId = content.objectId
                 )
                 _fileContent.value = content
                 _uiState.value = FileBrowserUiState.FileView
@@ -218,13 +218,17 @@ class FileBrowserViewModel @Inject constructor(
             val result = jGitService.getFileContent(targetRepoPath, targetPath, ref = targetRef)
             if (!isActive || requestGeneration != generation) return@launch
             result.onSuccess { content ->
+                    if (resource.objectId != null && resource.objectId != content.objectId) {
+                        _uiState.value = FileBrowserUiState.Error("Git reference changed. Reopen the file from its current tree.")
+                        return@onSuccess
+                    }
                     _selectedFile.value = GitFile(
                         name = content.name,
                         path = content.path,
                         isDirectory = false,
                         size = content.size,
                         mode = "",
-                        sha = resource.objectId
+                        sha = content.objectId
                     )
                     _fileContent.value = content
                     _uiState.value = FileBrowserUiState.FileView
@@ -246,7 +250,8 @@ class FileBrowserViewModel @Inject constructor(
         if (tab.resource.provider != "LOCAL_GIT" ||
             tab.resource.repositoryOrCorpus != repoPath ||
             tab.resource.refOrGeneration != _currentRef.value ||
-            tab.resource.pathOrLocator != content.path) {
+            tab.resource.pathOrLocator != content.path ||
+            tab.resource.objectId != content.objectId) {
             return setContextStatus("Context rejected: active resource does not match displayed file")
         }
         val outcome = contextBroker.addText(

@@ -25,11 +25,11 @@ object TerminalEmulator {
     )
 
     private val READ_ONLY_GIT_SUBCOMMANDS = setOf(
-        "status", "log", "diff", "show", "rev-parse", "ls-files", "grep", "blame"
+        "status", "log", "diff", "show", "rev-parse", "ls-files", "grep", "blame", "branch"
     )
 
     private val FORBIDDEN_FIND_ARGUMENTS = setOf(
-        "-exec", "-execdir", "-ok", "-okdir", "-delete", "-fls", "-fprint"
+        "-exec", "-execdir", "-ok", "-okdir", "-delete", "-fls", "-fprint", "-fprint0", "-fprintf"
     )
 
     data class CommandResult(
@@ -58,7 +58,12 @@ object TerminalEmulator {
             if (workingDir != null) {
                 require(workingDir.isDirectory) { "Working directory is not a directory" }
             }
-            val process = ProcessBuilder(parseCommand(command))
+            val tokens = parseCommand(command)
+            if (tokens.first().equals("git", ignoreCase = true)) {
+                return@runInterruptible HostedGitCommand.execute(tokens.drop(1),
+                    requireNotNull(workingDir) { "Open a repository first" }, timeoutMs)
+            }
+            val process = ProcessBuilder(tokens)
                 .redirectErrorStream(true)
                 .apply { if (workingDir != null) directory(workingDir.canonicalFile) }
                 .start()
@@ -135,6 +140,7 @@ object TerminalEmulator {
 
     /** Visible to unit tests; it never invokes a shell. */
     internal fun parseCommand(input: String): List<String> {
+        require(input.length <= 8192) { "Command exceeds input limit" }
         require(input.indexOf('\u0000') < 0) { "NUL byte is not allowed" }
         require(!input.contains('\n') && !input.contains('\r')) { "Multiple commands are not allowed" }
 
@@ -182,6 +188,15 @@ object TerminalEmulator {
             }
         }
 
+        if (base == "git" && tokens[1].equals("branch", ignoreCase = true)) {
+            require(tokens.drop(2).all { it == "--list" }) { "Only read-only branch listing is allowed" }
+        }
+        if (base == "sort") {
+            require(tokens.drop(1).none { it == "-o" || it.startsWith("-o") || it.startsWith("--output") ||
+                (it.startsWith("-") && !it.startsWith("--") && 'o' in it.drop(1)) }) {
+                "sort output files are not allowed"
+            }
+        }
         if (base == "find") {
             require(tokens.drop(1).none { it.lowercase() in FORBIDDEN_FIND_ARGUMENTS }) {
                 "find actions that execute or modify files are not allowed"

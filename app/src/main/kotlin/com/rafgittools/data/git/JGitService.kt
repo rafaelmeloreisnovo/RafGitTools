@@ -1783,7 +1783,7 @@ class JGitService @Inject constructor(
     ): Result<FileContent> = withContext(Dispatchers.IO) {
         runCatching {
         openRepository(repoPath).getOrThrow().use { git ->
-                val resolvedRef = ref ?: Constants.HEAD
+            val resolvedRef = ref ?: Constants.HEAD
             val commitId = git.repository.resolve(resolvedRef)
                 ?: throw IllegalArgumentException("Git reference not found: $resolvedRef")
             org.eclipse.jgit.revwalk.RevWalk(git.repository).use { revWalk ->
@@ -1809,7 +1809,8 @@ class JGitService @Inject constructor(
                         encoding = "UTF-8",
                         size = size,
                         language = detectLanguage(fileName.substringAfterLast(".", "")),
-                        isBinary = isBinary
+                        isBinary = isBinary,
+                        objectId = walk.getObjectId(0).name
                     )
                 }
             }

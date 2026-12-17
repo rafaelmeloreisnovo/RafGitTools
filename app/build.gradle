@@ -84,7 +84,7 @@ android {
         }
         versionCode configuredVersionCode.toInteger()
         versionName "1.0.1-alpha"
-        def sourceRevision = readSecretOrDefault('RAFGITTOOLS_SOURCE_SHA', readSecretOrDefault('GITHUB_SHA', 'unknown'))
+        def sourceRevision = readSecretOrDefault('RAFGITTOOLS_SOURCE_SHA', readSecretOrDefault('EXECUTION_SHA', 'unknown'))
         if (!(sourceRevision ==~ /[0-9a-f]{40}|unknown/)) {
             throw new GradleException('Invalid RAFGITTOOLS_SOURCE_SHA')
         }

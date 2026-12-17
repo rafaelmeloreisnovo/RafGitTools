@@ -8,6 +8,14 @@ import java.io.StringReader
 
 class TerminalEmulatorTest {
     @Test
+    fun `branch quick action is read only and sort cannot write`() {
+        assertEquals(listOf("git", "branch"), TerminalEmulator.parseCommand("git branch"))
+        assertFailsWith<IllegalArgumentException> { TerminalEmulator.parseCommand("git branch -D main") }
+        assertFailsWith<IllegalArgumentException> { TerminalEmulator.parseCommand("sort -o out input") }
+        assertFailsWith<IllegalArgumentException> { TerminalEmulator.parseCommand("find . -fprint0 out") }
+    }
+
+    @Test
     fun `bounded capture drains a giant line without storing it all`() {
         val reader = StringReader("x".repeat(200_000))
         val capture = TerminalEmulator.BoundedOutput(8192)
