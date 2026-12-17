@@ -205,8 +205,8 @@ class HomeViewModel @Inject constructor(
             // Keep the read-only organization lookup available if the global
             // inventory endpoint is unavailable. No empty list becomes PASS.
             _uiState.value = HomeUiState.Success
-            if (allRepos.isEmpty() && terminalError) {
-                _organizationStatus.value = "USER_REPOSITORY_LIST_UNAVAILABLE"
+            if (terminalError || !exhaustedPages) {
+                _organizationStatus.value = if (allRepos.isEmpty()) "USER_REPOSITORY_LIST_UNAVAILABLE" else "USER_REPOSITORY_LIST_PARTIAL"
             }
 
             // A missing membership list is not proof that there are no orgs.

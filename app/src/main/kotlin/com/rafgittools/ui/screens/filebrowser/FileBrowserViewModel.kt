@@ -17,6 +17,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -68,47 +70,56 @@ class FileBrowserViewModel @Inject constructor(
     val contextStatus: StateFlow<String?> = _contextStatus.asStateFlow()
 
     private var repoPath: String = ""
+    private var requestGeneration = 0L
+    private var contentJob: Job? = null
+    private var refsJob: Job? = null
+
+    private fun invalidateContent(): Long {
+        contentJob?.cancel()
+        _selectedFile.value = null
+        _fileContent.value = null
+        return ++requestGeneration
+    }
 
     fun loadRepository(path: String) {
+        refsJob?.cancel()
         repoPath = path
-        viewModelScope.launch {
-            jGitService.getBranches(repoPath)
-                .onSuccess { branches ->
-                    _availableBranches.value = branches
-                    val current = branches.firstOrNull { it.isCurrent }
-                    if (current != null) _currentRef.value = current.shortName
-                }
-            jGitService.listTags(repoPath)
-                .onSuccess { tags -> _availableTags.value = tags }
+        _currentRef.value = "HEAD"
+        _availableBranches.value = emptyList()
+        _availableTags.value = emptyList()
+        refsJob = viewModelScope.launch {
+            val branches = jGitService.getBranches(path)
+            if (!isActive || repoPath != path) return@launch
+            branches.onSuccess { _availableBranches.value = it }
+            val tags = jGitService.listTags(path)
+            if (!isActive || repoPath != path) return@launch
+            tags.onSuccess { _availableTags.value = it }
         }
         navigateTo("")
     }
 
     fun switchRef(ref: String) {
         _currentRef.value = ref
-        _selectedFile.value = null
-        _fileContent.value = null
         navigateTo("")
     }
 
     fun navigateTo(path: String) {
-        viewModelScope.launch {
-            _uiState.value = FileBrowserUiState.Loading
-            _currentPath.value = path
-            _selectedFile.value = null
-            _fileContent.value = null
-            updateBreadcrumbs(path)
-
-            jGitService.listFiles(repoPath, path, ref = _currentRef.value)
-                .onSuccess { fileList ->
-                    _files.value = fileList
-                    _uiState.value = FileBrowserUiState.FileList
-                }
-                .onFailure { error ->
-                    _uiState.value = FileBrowserUiState.Error(
-                        error.message ?: "Failed to load files"
-                    )
-                }
+        val generation = invalidateContent()
+        val targetRepo = repoPath
+        val targetRef = _currentRef.value
+        _uiState.value = FileBrowserUiState.Loading
+        _currentPath.value = path
+        _files.value = emptyList()
+        updateBreadcrumbs(path)
+        contentJob = viewModelScope.launch {
+            val result = jGitService.listFiles(targetRepo, path, ref = targetRef)
+            if (!isActive || requestGeneration != generation) return@launch
+            result.onSuccess { fileList ->
+                _files.value = fileList
+                _uiState.value = FileBrowserUiState.FileList
+            }.onFailure { error ->
+                _uiState.value = FileBrowserUiState.Error(error.message ?: "Failed to load files")
+            }
         }
     }
 
@@ -124,33 +135,32 @@ class FileBrowserViewModel @Inject constructor(
             navigateTo(file.path)
             return
         }
-
-        viewModelScope.launch {
-            _uiState.value = FileBrowserUiState.Loading
-            _selectedFile.value = file
-
-            jGitService.getFileContent(repoPath, file.path, ref = _currentRef.value)
-                .onSuccess { content ->
-                    workspaceSessionStore.openTab(
-                        resource = ResourceRef(
-                            provider = "LOCAL_GIT",
-                            repositoryOrCorpus = repoPath,
-                            refOrGeneration = _currentRef.value,
-                            pathOrLocator = file.path,
-                            objectId = file.sha,
-                            visibility = ResourceVisibility.LOCAL_ONLY
-                        ),
-                        title = file.name,
-                        baseObjectId = file.sha
-                    )
-                    _fileContent.value = content
-                    _uiState.value = FileBrowserUiState.FileView
-                }
-                .onFailure { error ->
-                    _uiState.value = FileBrowserUiState.Error(
-                        error.message ?: "Failed to load file content"
-                    )
-                }
+        val generation = invalidateContent()
+        val targetRepo = repoPath
+        val targetRef = _currentRef.value
+        _uiState.value = FileBrowserUiState.Loading
+        _selectedFile.value = file
+        contentJob = viewModelScope.launch {
+            val result = jGitService.getFileContent(targetRepo, file.path, ref = targetRef)
+            if (!isActive || requestGeneration != generation) return@launch
+            result.onSuccess { content ->
+                workspaceSessionStore.openTab(
+                    resource = ResourceRef(
+                        provider = "LOCAL_GIT",
+                        repositoryOrCorpus = targetRepo,
+                        refOrGeneration = targetRef,
+                        pathOrLocator = file.path,
+                        objectId = file.sha,
+                        visibility = ResourceVisibility.LOCAL_ONLY
+                    ),
+                    title = file.name,
+                    baseObjectId = file.sha
+                )
+                _fileContent.value = content
+                _uiState.value = FileBrowserUiState.FileView
+            }.onFailure { error ->
+                _uiState.value = FileBrowserUiState.Error(error.message ?: "Failed to load file content")
+            }
         }
     }
 
@@ -179,6 +189,7 @@ class FileBrowserViewModel @Inject constructor(
     }
 
     private fun loadWorkspaceTab(tab: WorkspaceTab) {
+        val generation = invalidateContent()
         val resource = tab.resource
         if (resource.provider != "LOCAL_GIT") {
             _uiState.value = FileBrowserUiState.Error(
@@ -192,15 +203,21 @@ class FileBrowserViewModel @Inject constructor(
         val targetPath = resource.pathOrLocator
         val targetParent = targetPath.substringBeforeLast("/", "")
 
+        if (repoPath != targetRepoPath) {
+            refsJob?.cancel()
+            _availableBranches.value = emptyList()
+            _availableTags.value = emptyList()
+        }
         repoPath = targetRepoPath
         _currentRef.value = targetRef
         _currentPath.value = targetParent
         updateBreadcrumbs(targetParent)
 
-        viewModelScope.launch {
-            _uiState.value = FileBrowserUiState.Loading
-            jGitService.getFileContent(targetRepoPath, targetPath, ref = targetRef)
-                .onSuccess { content ->
+        _uiState.value = FileBrowserUiState.Loading
+        contentJob = viewModelScope.launch {
+            val result = jGitService.getFileContent(targetRepoPath, targetPath, ref = targetRef)
+            if (!isActive || requestGeneration != generation) return@launch
+            result.onSuccess { content ->
                     _selectedFile.value = GitFile(
                         name = content.name,
                         path = content.path,
@@ -226,6 +243,12 @@ class FileBrowserViewModel @Inject constructor(
         val content = _fileContent.value
             ?: return setContextStatus("TOKEN_VAZIO: no loaded file content")
 
+        if (tab.resource.provider != "LOCAL_GIT" ||
+            tab.resource.repositoryOrCorpus != repoPath ||
+            tab.resource.refOrGeneration != _currentRef.value ||
+            tab.resource.pathOrLocator != content.path) {
+            return setContextStatus("Context rejected: active resource does not match displayed file")
+        }
         val outcome = contextBroker.addText(
             resource = tab.resource,
             text = content.content,
@@ -255,8 +278,7 @@ class FileBrowserViewModel @Inject constructor(
     }
 
     fun closeFile() {
-        _selectedFile.value = null
-        _fileContent.value = null
+        invalidateContent()
         if (repoPath.isNotEmpty()) {
             navigateTo(_currentPath.value)
         } else {

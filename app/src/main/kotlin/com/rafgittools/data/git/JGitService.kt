@@ -1783,49 +1783,36 @@ class JGitService @Inject constructor(
     ): Result<FileContent> = withContext(Dispatchers.IO) {
         runCatching {
         openRepository(repoPath).getOrThrow().use { git ->
-            val resolvedRef = ref ?: Constants.HEAD
-            
-            val revWalk = org.eclipse.jgit.revwalk.RevWalk(git.repository)
+                val resolvedRef = ref ?: Constants.HEAD
             val commitId = git.repository.resolve(resolvedRef)
-            val commit = revWalk.parseCommit(commitId)
-            val tree = commit.tree
-            
-            val treeWalk = org.eclipse.jgit.treewalk.TreeWalk.forPath(
-                git.repository, 
-                filePath, 
-                tree
-            ) ?: throw IllegalArgumentException("File not found: $filePath")
-            
-            val objectId = treeWalk.getObjectId(0)
-            val loader = git.repository.open(objectId)
-            val bytes = loader.bytes
-            
-            // Detect if file is binary by checking first 512 bytes for null bytes
-            // This is more efficient than checking 8000 bytes
-            val isBinary = bytes.take(512).any { it.toInt() == 0 }
-            
-            val content = if (isBinary) {
-                "[Binary file - ${bytes.size} bytes]"
-            } else {
-                String(bytes, Charsets.UTF_8)
+                ?: throw IllegalArgumentException("Git reference not found: $resolvedRef")
+            org.eclipse.jgit.revwalk.RevWalk(git.repository).use { revWalk ->
+                val commit = revWalk.parseCommit(commitId)
+                val treeWalk = org.eclipse.jgit.treewalk.TreeWalk.forPath(
+                    git.repository, filePath, commit.tree
+                ) ?: throw IllegalArgumentException("File not found: $filePath")
+                treeWalk.use { walk ->
+                    val loader = git.repository.open(walk.getObjectId(0), Constants.OBJ_BLOB)
+                    val size = loader.size
+                    val limit = 1_048_576
+                    require(size <= limit.toLong()) {
+                        "File exceeds the 1 MiB interactive preview limit ($size bytes). Original unchanged."
+                    }
+                    val bytes = loader.getBytes(limit)
+                    val isBinary = bytes.take(512).any { it.toInt() == 0 }
+                    val content = if (isBinary) "[Binary file - $size bytes]" else String(bytes, Charsets.UTF_8)
+                    val fileName = filePath.substringAfterLast("/")
+                    FileContent(
+                        path = filePath,
+                        name = fileName,
+                        content = content,
+                        encoding = "UTF-8",
+                        size = size,
+                        language = detectLanguage(fileName.substringAfterLast(".", "")),
+                        isBinary = isBinary
+                    )
+                }
             }
-            
-            val fileName = filePath.substringAfterLast("/")
-            val extension = fileName.substringAfterLast(".", "")
-            val language = detectLanguage(extension)
-            
-            treeWalk.close()
-            revWalk.close()
-            
-            FileContent(
-                path = filePath,
-                name = fileName,
-                content = content,
-                encoding = "UTF-8",
-                size = bytes.size.toLong(),
-                language = language,
-                isBinary = isBinary
-            )
         }
     }
     }

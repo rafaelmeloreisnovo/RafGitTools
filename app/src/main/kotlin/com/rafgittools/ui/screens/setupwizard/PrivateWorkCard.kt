@@ -32,7 +32,7 @@ fun PrivateWorkCard(
                 scope.launch {
                     try { preview = drive.prepareWork(token, folder); status = "Plano e conteúdo validados; nenhuma gravação." }
                     catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                    catch (_: Exception) { status = "BLOCKED_WORK_PREVIEW" }
+                    catch (e: Exception) { status = GoogleDriveCloudRepository.safeFailureCode(e, "BLOCKED_WORK_PREVIEW") }
                     finally { busy = false; onBusy(false) }
                 }
             }) { Text("Preparar / compilar plano") }
@@ -49,7 +49,7 @@ fun PrivateWorkCard(
                     scope.launch {
                         try { result = drive.executeApprovedWork(token, folder, p); status = "Resultado gravado e relido; escopo do plano apenas." }
                         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                        catch (_: Exception) { status = "BLOCKED_WORK_EXECUTION_OR_READBACK" }
+                        catch (e: Exception) { status = GoogleDriveCloudRepository.safeFailureCode(e, "BLOCKED_WORK_EXECUTION_OR_READBACK") }
                         finally { busy = false; onBusy(false) }
                     }
                 }) { Text("Aprovar e executar") }

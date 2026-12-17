@@ -45,6 +45,11 @@ class GoogleDriveCloudRepository(
         internal const val MAX_PAGES_PER_FOLDER = 512
         internal const val MAX_INVENTORY_PAGES = 10_000
 
+        internal fun safeFailureCode(error: Throwable, fallback: String): String {
+            val code = error.message.orEmpty()
+            return if (Regex("BLOCKED_(DRIVE|WORK)_[A-Z0-9_]{1,100}").matches(code)) code else fallback
+        }
+
         internal fun checkPageBudget(folderPages: Int, totalPages: Int) {
             require(folderPages in 1..MAX_PAGES_PER_FOLDER &&
                 totalPages in 1..MAX_INVENTORY_PAGES) { "BLOCKED_DRIVE_PAGE_BUDGET" }
