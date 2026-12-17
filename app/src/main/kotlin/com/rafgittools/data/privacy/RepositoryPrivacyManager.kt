@@ -1,5 +1,8 @@
 package com.rafgittools.data.privacy
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import retrofit2.HttpException
 import java.util.UUID
@@ -43,7 +46,7 @@ class RepositoryPrivacyManager @Inject constructor(
         all.distinctBy { it.id }
             .map(PrivacyRepositoryDto::toCandidate)
             .sortedWith(compareBy(RepositoryPrivacyCandidate::ownerLogin, RepositoryPrivacyCandidate::name))
-    }
+    }.onFailure { if (it is CancellationException) throw it }
 
     suspend fun makePrivate(selected: Collection<RepositoryPrivacyCandidate>): RepositoryPrivacyBulkResult =
         changeVisibility(selected, PrivacyVisibilityTarget.PRIVATE)
@@ -84,9 +87,9 @@ class RepositoryPrivacyManager @Inject constructor(
             mutations = mutations.toList()
         )
 
-        fun persistCheckpoint(phase: PrivacyReceiptPhase): Boolean {
+        suspend fun persistCheckpoint(phase: PrivacyReceiptPhase): Boolean {
             val receipt = buildReceipt(phase)
-            val saved = receiptStore.save(receipt)
+            val saved = withContext(Dispatchers.IO) { receiptStore.save(receipt) }
             if (saved.isSuccess) {
                 lastReceiptPath = saved.getOrNull()
                 lastPersistedReceipt = receipt
@@ -152,6 +155,8 @@ class RepositoryPrivacyManager @Inject constructor(
                     abortReason = provenanceMessage
                 }
                 return@forEachIndexed
+            } catch (error: CancellationException) {
+                throw error
             } catch (_: Exception) {
                 mutations[index] = candidate.mutation(
                     target,
@@ -250,6 +255,8 @@ class RepositoryPrivacyManager @Inject constructor(
                     error.code()
                 )
                 if (error.code() == 401) abortReason = message
+            } catch (error: CancellationException) {
+                throw error
             } catch (_: Exception) {
                 mutations[index] = candidate.mutation(
                     target,
@@ -329,9 +336,14 @@ enum class PrivacyVisibilityTarget(val apiValue: String, val confirmationVerb: S
 }
 
 internal fun PrivacyRepositoryDto.toCandidate(): RepositoryPrivacyCandidate {
+    val linkedFork = isFork == true || parent != null || source != null
+    val networkSize = maxOf(forksCount ?: 0, networkCount ?: 0)
+    val networkKnown = isFork != null && forksCount != null && forksCount >= 0 && (networkCount == null || networkCount >= 0)
     val reason = when {
+        linkedFork -> "Fork visibility is controlled by its repository network"
+        networkSize > 0 -> "Fork network has linked repositories; visibility change blocked"
+        !networkKnown -> "TOKEN_VAZIO: Fork network metadata incomplete"
         isPrivate || visibility == "private" -> "Already private"
-        isFork -> "Fork visibility is controlled by its repository network"
         archived -> "Archived repository: mutation blocked fail-closed"
         disabled -> "Disabled repository: mutation blocked fail-closed"
         permissions?.admin != true -> "TOKEN_VAZIO: GitHub did not confirm admin permission"
@@ -345,15 +357,16 @@ internal fun PrivacyRepositoryDto.toCandidate(): RepositoryPrivacyCandidate {
         fullName = fullName,
         currentVisibility = visibility ?: if (isPrivate) "private" else "public",
         isPrivate = isPrivate,
-        isFork = isFork,
+        isFork = linkedFork,
         archived = archived,
         disabled = disabled,
         hasPages = hasPages,
         stars = stargazersCount,
         watchers = watchersCount,
-        forks = forksCount,
+        forks = networkSize,
         admin = permissions?.admin == true,
-        blockReason = reason
+        blockReason = reason,
+        forkNetworkKnown = networkKnown
     )
 }
 
@@ -389,7 +402,8 @@ data class RepositoryPrivacyCandidate(
     val watchers: Int,
     val forks: Int,
     val admin: Boolean,
-    val blockReason: String?
+    val blockReason: String?,
+    val forkNetworkKnown: Boolean = true
 ) {
     val eligible: Boolean get() = blockReason == null
 
@@ -399,6 +413,8 @@ data class RepositoryPrivacyCandidate(
      */
     fun blockReasonFor(target: PrivacyVisibilityTarget): String? = when {
         isFork -> "Fork visibility is controlled by its repository network"
+        forks > 0 -> "Fork network has linked repositories; visibility change blocked"
+        !forkNetworkKnown -> "TOKEN_VAZIO: Fork network metadata incomplete"
         archived -> "Archived repository: mutation blocked fail-closed"
         disabled -> "Disabled repository: mutation blocked fail-closed"
         !admin -> "TOKEN_VAZIO: GitHub did not confirm admin permission"
@@ -411,6 +427,7 @@ data class RepositoryPrivacyCandidate(
     }
 
     fun eligibleFor(target: PrivacyVisibilityTarget): Boolean = blockReasonFor(target) == null
+    val hasForkConnection: Boolean get() = isFork || forks > 0
     val organizationOwned: Boolean get() = ownerType.equals("Organization", ignoreCase = true)
     val hasPublicImpactWarning: Boolean get() = hasPages || stars > 0 || watchers > 0 || forks > 0
 }

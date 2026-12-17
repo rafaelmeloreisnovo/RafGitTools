@@ -5,6 +5,15 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class GoogleDriveCloudRepositoryTest {
+    @Test fun safeFailureCodesPreserveDiagnosticsWithoutLeakingProviderPayload() {
+        assertEquals("BLOCKED_DRIVE_HTTP_401",
+            GoogleDriveCloudRepository.safeFailureCode(java.io.IOException("BLOCKED_DRIVE_HTTP_401"), "BLOCKED_DRIVE_UNKNOWN"))
+        assertEquals("BLOCKED_WORK_PLAN_DRIFT",
+            GoogleDriveCloudRepository.safeFailureCode(IllegalArgumentException("BLOCKED_WORK_PLAN_DRIFT"), "BLOCKED_WORK_UNKNOWN"))
+        assertEquals("BLOCKED_DRIVE_UNKNOWN",
+            GoogleDriveCloudRepository.safeFailureCode(java.io.IOException("private path or provider payload"), "BLOCKED_DRIVE_UNKNOWN"))
+    }
+
     @Test fun rootAndRealIdsAreAccepted() {
         assertEquals("root", GoogleDriveCloudRepository.checkedId("root"))
         assertEquals("1aBc_-9", GoogleDriveCloudRepository.checkedId("1aBc_-9"))

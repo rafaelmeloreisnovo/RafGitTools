@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.rafgittools.benchmark.ContextualCreditsInfo
 import com.rafgittools.benchmark.RafScreenCredits
 import com.rafgittools.R
+import com.rafgittools.BuildConfig
 import com.rafgittools.core.feature.FeatureFlags
 import com.rafgittools.core.localization.Language
 
@@ -243,7 +244,7 @@ fun SettingsScreen(
                 ClickableSettingsItem(
                     icon = Icons.Default.Info,
                     title = stringResource(R.string.settings_about_rafgittools),
-                    subtitle = stringResource(R.string.settings_version_alpha),
+                    subtitle = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · " + BuildConfig.SOURCE_REVISION.take(12),
                     onClick = { showAboutDialog = true }
                 )
             }
@@ -571,7 +572,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                 )
                 
                 Text(
-                    text = stringResource(R.string.settings_version_alpha),
+                    text = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · " + BuildConfig.SOURCE_REVISION.take(12),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
