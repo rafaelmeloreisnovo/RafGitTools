@@ -144,6 +144,10 @@ class FileBrowserViewModel @Inject constructor(
             val result = jGitService.getFileContent(targetRepo, file.path, ref = targetRef)
             if (!isActive || requestGeneration != generation) return@launch
             result.onSuccess { content ->
+                if (file.sha != null && file.sha != content.objectId) {
+                    _uiState.value = FileBrowserUiState.Error("Git reference changed. Refresh the file list.")
+                    return@onSuccess
+                }
                 workspaceSessionStore.openTab(
                     resource = ResourceRef(
                         provider = "LOCAL_GIT",

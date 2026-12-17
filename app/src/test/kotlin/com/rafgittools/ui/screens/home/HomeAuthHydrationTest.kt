@@ -228,6 +228,30 @@ class HomeAuthHydrationTest {
             .isEqualTo(RemoteReceiptState.Passed(TEST_ISSUE.number, TEST_ISSUE.htmlUrl))
     }
 
+    @Test
+    fun `partial inventory retains known repositories without claiming completeness and can recover`() = runTest(dispatcher) {
+        coEvery { authRepository.isOfflineMode() } returns false
+        coEvery { authRepository.isAuthenticated() } returns true
+        coEvery { authRepository.getPat() } returns Result.success(TEST_CREDENTIAL)
+        val batch = (1L..100L).map { fixtureId ->
+            val repository = mockk<com.rafgittools.domain.model.github.GithubRepository>(relaxed = true)
+            every { repository.id } returns fixtureId
+            repository
+        }
+        coEvery { githubRepository.getUserRepositoriesLivePage(1, 100) } returns Result.success(batch)
+        coEvery { githubRepository.getUserRepositoriesLivePage(2, 100) } returns Result.failure(java.io.IOException("fixture"))
+        val vm = HomeViewModel(authRepository, githubRepository, authTokenCache, jGitService, localRepositoryDao)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertThat(vm.remoteRepositories.value).hasSize(100)
+        assertThat(vm.remoteListingComplete.value).isFalse()
+        assertThat(vm.organizationStatus.value).isEqualTo("USER_REPOSITORY_LIST_PARTIAL")
+        coEvery { githubRepository.getUserRepositoriesLivePage(1, 100) } returns Result.success(emptyList())
+        vm.loadUserData()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertThat(vm.remoteListingComplete.value).isTrue()
+        assertThat(vm.organizationStatus.value).isEqualTo("USER_REPOSITORY_LIST_READY")
+    }
+
     companion object {
         private const val TEST_CREDENTIAL = "TEST_CREDENTIAL_VALUE_NOT_A_REAL_TOKEN_1234567890"
 
