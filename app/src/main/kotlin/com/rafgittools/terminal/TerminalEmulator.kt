@@ -1,7 +1,10 @@
 package com.rafgittools.terminal
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runInterruptible
+import java.io.Reader
+import java.util.concurrent.atomic.AtomicReference
 import com.rafgittools.platform.ProcessWaitCompat
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -33,7 +36,8 @@ object TerminalEmulator {
         val output: String,
         val exitCode: Int,
         val timedOut: Boolean,
-        val error: String? = null
+        val error: String? = null,
+        val truncated: Boolean = false
     )
 
     /**
@@ -46,59 +50,87 @@ object TerminalEmulator {
         command: String,
         workingDir: File? = null,
         timeoutMs: Long = 15_000L
-    ): CommandResult = withContext(Dispatchers.IO) {
+    ): CommandResult = runInterruptible(Dispatchers.IO) {
+        var child: Process? = null
+        var readerThread: Thread? = null
         try {
             require(timeoutMs in 1L..300_000L) { "timeoutMs must be between 1 and 300000" }
             if (workingDir != null) {
-                require(workingDir.exists()) { "Working directory does not exist" }
                 require(workingDir.isDirectory) { "Working directory is not a directory" }
             }
-
-            val tokens = parseCommand(command)
-            val process = ProcessBuilder(tokens)
+            val process = ProcessBuilder(parseCommand(command))
                 .redirectErrorStream(true)
                 .apply { if (workingDir != null) directory(workingDir.canonicalFile) }
                 .start()
-
-            val output = StringBuffer()
-            val readerThread = Thread({
-                runCatching {
-                    process.inputStream.bufferedReader().useLines { lines ->
-                        lines.forEach { line ->
-                            if (output.isNotEmpty()) output.append('\n')
-                            output.append(line)
-                        }
-                    }
+            child = process
+            process.outputStream.close()
+            val output = BoundedOutput()
+            val readerFailure = AtomicReference<Exception?>()
+            val reader = Thread({
+                try {
+                    process.inputStream.reader(Charsets.UTF_8).use { output.drain(it) }
+                } catch (e: Exception) {
+                    readerFailure.set(e)
                 }
-            }, "rafgittools-command-output")
-            readerThread.isDaemon = true
-            readerThread.start()
-
+            }, "rafgittools-command-output").apply { isDaemon = true }
+            readerThread = reader
+            reader.start()
             val finished = ProcessWaitCompat.waitFor(process, timeoutMs, TimeUnit.MILLISECONDS)
             if (!finished) {
                 ProcessWaitCompat.terminate(process)
                 runCatching { process.inputStream.close() }
-                readerThread.join(1_000L)
-                return@withContext CommandResult(
-                    output = output.toString(),
-                    exitCode = -1,
-                    timedOut = true,
-                    error = "Command timed out after ${timeoutMs}ms"
-                )
             }
-
-            readerThread.join(1_000L)
-            CommandResult(
-                output = output.toString(),
-                exitCode = process.exitValue(),
-                timedOut = false,
-                error = null
-            )
+            reader.join(1_000L)
+            val error = when {
+                !finished -> "Command timed out after ${timeoutMs}ms"
+                reader.isAlive -> "Command output did not finish"
+                readerFailure.get() != null -> "Command output could not be read"
+                else -> null
+            }
+            val snapshot = output.snapshot()
+            CommandResult(snapshot.first, if (finished) process.exitValue() else -1,
+                !finished, error, snapshot.second)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: InterruptedException) {
+            throw e
         } catch (e: IllegalArgumentException) {
             CommandResult("", -1, false, e.message ?: "Invalid command")
         } catch (e: Exception) {
             CommandResult("", -1, false, "Error executing command: ${e.message}")
+        } finally {
+            child?.let { process ->
+                runCatching { ProcessWaitCompat.terminate(process) }
+                runCatching { process.inputStream.close() }
+                runCatching { process.outputStream.close() }
+                runCatching { process.errorStream.close() }
+            }
+            readerThread?.let { if (it.isAlive) it.interrupt() }
         }
+    }
+
+    /** Drain in bounded chunks even if a single line is larger than the budget. */
+    internal class BoundedOutput(private val limit: Int = 65_536) {
+        init { require(limit > 0) }
+        private val text = StringBuilder(minOf(limit, 4096))
+        private var truncated = false
+
+        fun drain(reader: Reader) {
+            val buffer = CharArray(4096)
+            while (true) {
+                val count = reader.read(buffer)
+                if (count < 0) break
+                if (count == 0) continue
+                synchronized(this) {
+                    val accepted = minOf(count, limit - text.length)
+                    if (accepted > 0) text.append(buffer, 0, accepted)
+                    if (accepted < count) truncated = true
+                }
+            }
+        }
+
+        @Synchronized
+        fun snapshot(): Pair<String, Boolean> = text.toString() to truncated
     }
 
     /** Visible to unit tests; it never invokes a shell. */

@@ -3,8 +3,31 @@ package com.rafgittools.terminal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import java.io.StringReader
 
 class TerminalEmulatorTest {
+    @Test
+    fun `bounded capture drains a giant line without storing it all`() {
+        val reader = StringReader("x".repeat(200_000))
+        val capture = TerminalEmulator.BoundedOutput(8192)
+        capture.drain(reader)
+        val (text, truncated) = capture.snapshot()
+        assertEquals("x".repeat(8192), text)
+        assertTrue(truncated)
+        assertEquals(-1, reader.read())
+    }
+
+    @Test
+    fun `exact boundary and empty output are not truncated`() {
+        val capture = TerminalEmulator.BoundedOutput(4)
+        capture.drain(StringReader("a\nbc"))
+        assertEquals("a\nbc" to false, capture.snapshot())
+        val empty = TerminalEmulator.BoundedOutput(4)
+        empty.drain(StringReader(""))
+        assertEquals("" to false, empty.snapshot())
+    }
+
 
     @Test
     fun `parses quoted arguments without invoking a shell`() {

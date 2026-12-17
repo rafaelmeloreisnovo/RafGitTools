@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -69,6 +71,7 @@ class HomeViewModel @Inject constructor(
     private var orgListJob: Job? = null
     private var requestedOrganization: String? = null
 
+    private val localRefresh = MutableStateFlow(0L)
     private val _localRepositories = MutableStateFlow<List<LocalRepoSummary>>(emptyList())
     val localRepositories: StateFlow<List<LocalRepoSummary>> = _localRepositories.asStateFlow()
 
@@ -276,36 +279,24 @@ class HomeViewModel @Inject constructor(
 
     private fun observeLocalRepositoryRegistry() {
         viewModelScope.launch {
-            localRepositoryDao.observeAll().collectLatest { entities ->
-                val localRepos = mutableListOf<LocalRepoSummary>()
-                entities
-                    .map { File(it.path) }
-                    .filter { it.exists() && it.isDirectory }
-                    .forEach { dir ->
-                        buildLocalRepoSummary(dir)?.let { localRepos.add(it) }
+            localRepositoryDao.observeAll()
+                .combine(localRefresh) { entities, _ -> entities }
+                .collectLatest { entities ->
+                    val localRepos = withContext(Dispatchers.IO) {
+                        val summaries = mutableListOf<LocalRepoSummary>()
+                        for (path in entities.map { it.path }.distinct()) {
+                            val dir = File(path)
+                            if (dir.isDirectory) buildLocalRepoSummary(dir)?.let { summaries.add(it) }
+                        }
+                        summaries
                     }
-                _localRepositories.value = localRepos
-            }
+                    _localRepositories.value = localRepos
+                }
         }
     }
 
     private fun loadLocalRepositories() {
-        viewModelScope.launch {
-            val localRepos = mutableListOf<LocalRepoSummary>()
-            val knownEntities = localRepositoryDao.loadAll()
-            val knownFiles = knownEntities
-                .map { File(it.path) }
-                .filter { it.exists() && it.isDirectory }
-
-            knownFiles.forEach { dir ->
-                buildLocalRepoSummary(dir)?.let { localRepos.add(it) }
-            }
-            _localRepositories.value = localRepos
-
-            if (_uiState.value == HomeUiState.Loading && !_isAuthenticated.value) {
-                _uiState.value = HomeUiState.Success
-            }
-        }
+        localRefresh.value += 1L
     }
 
     private suspend fun buildLocalRepoSummary(dir: File): LocalRepoSummary? {
@@ -333,6 +324,8 @@ class HomeViewModel @Inject constructor(
                 lastCommitAuthor = lastCommitAuthor,
                 lastModified = dir.lastModified()
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }
