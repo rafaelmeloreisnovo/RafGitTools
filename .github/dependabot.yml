@@ -20,9 +20,9 @@ updates:
       - "rafaelmeloreisnovo"
     assignees:
       - "rafaelmeloreisnovo"
+    # Use only labels confirmed to exist in repository metadata.
     labels:
       - "dependencies"
-      - "automated"
     commit-message:
       prefix: "chore(deps)"
       include: "scope"
