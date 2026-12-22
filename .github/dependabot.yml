@@ -15,7 +15,6 @@ updates:
       default-days: 5
     open-pull-requests-limit: 10
     rebase-strategy: "auto"
-    versioning-strategy: "increase"
     reviewers:
       - "rafaelmeloreisnovo"
     assignees:
@@ -28,7 +27,6 @@ updates:
       include: "scope"
     allow:
       - dependency-type: "direct"
-      - dependency-type: "indirect"
     # First-match-wins: specific groups MUST precede broad androidx.*.
     # Major upgrades remain individual PRs for a human-reviewed AGP/Kotlin/
     # Gradle/JDK17/KSP/ABI compatibility matrix; never auto-merge.
@@ -85,7 +83,6 @@ updates:
       default-days: 5
     open-pull-requests-limit: 5
     rebase-strategy: "auto"
-    versioning-strategy: "increase"
     reviewers:
       - "rafaelmeloreisnovo"
     # github-actions label is not defined (Dependabot #694); retain dependencies.
