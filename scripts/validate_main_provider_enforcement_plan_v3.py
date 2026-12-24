@@ -17,6 +17,7 @@ START = ROOT / ".github" / "workflows" / "START.yml"
 LEGACY = ROOT / ".github" / "workflows-legacy-20260907"
 
 EXPECTED_SCOPED_WORKFLOWS = (
+    ".github/workflows/checkvalidation.yml",
     ".github/workflows/ci-android-atlas-consumer.yml",
     ".github/workflows/ci-rapidtools-semantic-l0.yml",
     ".github/workflows/debianum-metadata-guard.yml",
