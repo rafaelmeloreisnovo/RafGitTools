@@ -10,22 +10,23 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "America/Sao_Paulo"
+    # Version updates only; GitHub security updates remain unaffected.
+    cooldown:
+      default-days: 5
     open-pull-requests-limit: 10
     rebase-strategy: "auto"
-    versioning-strategy: "increase"
     reviewers:
       - "rafaelmeloreisnovo"
     assignees:
       - "rafaelmeloreisnovo"
+    # Use only labels confirmed to exist in repository metadata.
     labels:
       - "dependencies"
-      - "automated"
     commit-message:
       prefix: "chore(deps)"
       include: "scope"
     allow:
       - dependency-type: "direct"
-      - dependency-type: "indirect"
     # First-match-wins: specific groups MUST precede broad androidx.*.
     # Major upgrades remain individual PRs for a human-reviewed AGP/Kotlin/
     # Gradle/JDK17/KSP/ABI compatibility matrix; never auto-merge.
@@ -74,12 +75,14 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "09:00"
+      day: "tuesday"
+      time: "11:00"
       timezone: "America/Sao_Paulo"
+    # Stagger Actions dependency PRs; security updates bypass cooldown.
+    cooldown:
+      default-days: 5
     open-pull-requests-limit: 5
     rebase-strategy: "auto"
-    versioning-strategy: "increase"
     reviewers:
       - "rafaelmeloreisnovo"
     # github-actions label is not defined (Dependabot #694); retain dependencies.

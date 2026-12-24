@@ -67,14 +67,26 @@ class FactoryTests(unittest.TestCase):
         self.assertEqual(self.create(client)["status"], "BLOCKED_EXISTING_VISIBILITY")
 
     def test_private_create_has_readback(self):
-        client = FakeGitHub([(200, {"login": self.OWNER}), (404, None), (201, {}),
+        client = FakeGitHub([(200, {"login": self.OWNER}), (404, None), (201, {"id": 12}),
                              (200, {"owner": {"login": self.OWNER}, "private": True,
                                     "full_name": self.OWNER + "/" + self.NAME,
-                                    "id": 12, "html_url": "https://github.com/safe"})])
+                                    "id": 12, "html_url": "https://github.com/" + self.OWNER + "/" + self.NAME})])
         result = self.create(client)
         self.assertEqual(result["status"], "CREATED_READBACK_VERIFIED")
         self.assertEqual([x[0] for x in client.calls], ["GET", "GET", "POST", "GET"])
         self.assertTrue(client.calls[2][2]["private"])
+
+    def test_malformed_or_mismatched_create_readback_is_not_verified(self):
+        valid = {"owner": {"login": self.OWNER}, "private": True,
+                 "full_name": self.OWNER + "/" + self.NAME, "id": 12,
+                 "html_url": "https://github.com/" + self.OWNER + "/" + self.NAME}
+        for patch in ({"owner": []}, {"id": True}, {"id": 13},
+                      {"html_url": "https://example.invalid"}, {"id": None}):
+            with self.subTest(patch=patch):
+                client = FakeGitHub([(200, {"login": self.OWNER}), (404, None),
+                                     (201, {"id": 12}), (200, dict(valid, **patch))])
+                self.assertEqual(self.create(client)["status"], "CREATED_READBACK_MISMATCH")
+                self.assertEqual(sum(x[0] == "POST" for x in client.calls), 1)
 
     def test_post_accepted_but_get_failed_never_retries(self):
         client = FakeGitHub([(200, {"login": self.OWNER}), (404, None), (201, {}), (0, None)])

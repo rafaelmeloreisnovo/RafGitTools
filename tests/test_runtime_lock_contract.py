@@ -6,6 +6,7 @@ import importlib.util
 import json
 import sys
 import unittest
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,21 @@ class RuntimeLockContractTest(unittest.TestCase):
         broken["repositories"][0]["branch"] = "main"
         with self.assertRaisesRegex(module.ContractError, "branch must be 'master'"):
             module.validate(broken)
+
+    def test_canonical_repository_url_is_required(self) -> None:
+        for target in ("integration_repository", "repositories"):
+            broken = copy.deepcopy(self.data)
+            entry = broken[target] if target == "integration_repository" else broken[target][0]
+            entry["url"] = "https://example.invalid/unrelated.git"
+            with self.assertRaisesRegex(module.ContractError, "url must match canonical repository"):
+                module.validate(broken)
+
+    def test_duplicate_json_keys_rejected_at_any_depth(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lock.json"
+            path.write_text('{"nested":{"commit":"first","commit":"second"}}', encoding="utf-8")
+            with self.assertRaisesRegex(module.ContractError, "duplicate JSON key: commit"):
+                module.load_lock(path)
 
     def test_release_gate_rejects_pending_artifact_hashes(self) -> None:
         with self.assertRaisesRegex(module.ContractError, "concrete value"):

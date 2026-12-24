@@ -60,6 +60,26 @@ class MiddlewareTests(unittest.TestCase):
     def test_safe_request_passes(self):
         self.assertEqual([], validate_request(BASE, {"rafaelmeloreisnovo/RafPolimata": adapter()}))
 
+    def test_malformed_and_revoked_requests_fail_closed(self):
+        cases = [
+            ("execution", "effect_class", "UNKNOWN", "EFFECT_UNKNOWN"),
+            ("human_lane", "consent_state", "REVOKED", "CONSENT_DENIED"),
+            ("human_lane", "consent_state", "DENIED", "CONSENT_DENIED"),
+            ("ai_lane", "may_execute", None, "AI_AUTHORITY"),
+            ("data_boundary", "classification", [], "DATA_BOUNDARY_ENUM"),
+            ("risk", "level", {}, "RISK_UNKNOWN"),
+            ("friction", "loop_budget", True, "LOOP_BUDGET_TYPE"),
+            ("friction", "current_loop", -1, "LOOP_BUDGET_TYPE"),
+            ("execution", "dry_run_first", "true", "DRY_RUN"),
+            ("intent", "expected_usefulness_target", True, "USEFULNESS_TARGET"),
+            ("ai_lane", "duties", [{}], "STRUCTURE"),
+        ]
+        for section, key, value, expected in cases:
+            with self.subTest(section=section, key=key):
+                doc = copy.deepcopy(BASE)
+                doc[section][key] = value
+                self.assertIn(expected, self.findings(doc))
+
     def test_ai_cannot_execute(self):
         doc = copy.deepcopy(BASE)
         doc["ai_lane"]["may_execute"] = True
