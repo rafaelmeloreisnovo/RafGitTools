@@ -83,10 +83,10 @@ class MasterCoverageProviderRoutingTests(unittest.TestCase):
         workflow_dir = ROOT / ".github" / "workflows"
         expected_scoped = {
             "checkvalidation.yml": (
-                "  pull_request:\\n    branches: [develop]",
+                "  pull_request:\n    branches: [develop]",
                 "  workflow_dispatch:",
                 "  schedule:",
-                "permissions:\\n  contents: read",
+                "permissions:\n  contents: read",
                 "persist-credentials: false",
                 "python3 checkvalidation/check.py --profile checkvalidation/profiles/rafgittools.v1.json",
             ),
