@@ -547,6 +547,7 @@ jobs:
           # No broad wildcard or permission expansion.
           expected=(
             .github/workflows/START.yml
+            .github/workflows/checkvalidation.yml
             .github/workflows/ci-android-atlas-consumer.yml
             .github/workflows/ci-rapidtools-semantic-l0.yml
             .github/workflows/debianum-metadata-guard.yml
@@ -564,7 +565,7 @@ jobs:
             test "${active[i]}" = "${expected[i]}"
           done
           test -d .github/workflows-legacy-20260907
-          echo 'TOPOLOGY=PASS_10_EXACT_SCOPED_WORKFLOWS'
+          echo 'TOPOLOGY=PASS_11_EXACT_SCOPED_WORKFLOWS'
 
       - name: Human impact P0 | explicit unknown, child protection and rollback falsifiers
         if: github.event_name == 'pull_request'
