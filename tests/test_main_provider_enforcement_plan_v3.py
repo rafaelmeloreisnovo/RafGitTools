@@ -28,7 +28,7 @@ class MainProviderEnforcementPlanV3Tests(unittest.TestCase):
     def test_only_start_is_global_with_exact_scoped_workflows(self):
         self.assertEqual(MODULE.EXPECTED_ACTIVE_YAMLS, MODULE._active_yaml_paths())
         self.assertEqual(self.start, MODULE.EXPECTED_ACTIVE_YAMLS[0])
-        self.assertEqual(9, len(MODULE.EXPECTED_ACTIVE_YAMLS))
+        self.assertEqual(11, len(MODULE.EXPECTED_ACTIVE_YAMLS))
         self.assertIn(
             ROOT / ".github/workflows/rafaelia-agent-workspace-scoped.yml",
             MODULE.EXPECTED_ACTIVE_YAMLS,
@@ -38,9 +38,23 @@ class MainProviderEnforcementPlanV3Tests(unittest.TestCase):
             MODULE.EXPECTED_ACTIVE_YAMLS,
         )
         self.assertIn(
+            ROOT / ".github/workflows/rafaelia-provider-enforcement.yml",
+            MODULE.EXPECTED_ACTIVE_YAMLS,
+        )
+        self.assertIn(
             ROOT / ".github/workflows/drive-snapshot-solo-apk.yml",
             MODULE.EXPECTED_ACTIVE_YAMLS,
         )
+
+    def test_checkvalidation_is_exact_develop_scoped_read_only_lane(self):
+        workflow = ROOT / ".github" / "workflows" / "checkvalidation.yml"
+        text = workflow.read_text(encoding="utf-8")
+        self.assertIn("branches: [develop]", text)
+        self.assertIn("permissions:\n  contents: read", text)
+        self.assertNotIn("contents: write", text)
+        self.assertNotIn("pull_request:\n    branches: [main", text)
+        self.assertIn("persist-credentials: false", text)
+        self.assertEqual(workflow, ROOT / ".github" / "workflows" / "checkvalidation.yml")
 
     def test_new_active_yaml_is_falsifier_not_silent_promotion(self):
         extra = ROOT / ".github/workflows/unknown.yml"

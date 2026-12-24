@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rafgittools.ui.theme.RafGitToolsTheme
 import org.json.JSONObject
+import org.json.JSONArray
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -59,7 +62,7 @@ class AgentWorkspaceActivity : ComponentActivity() {
                     stream.write(snapshot.toByteArray(Charsets.UTF_8))
                     stream.flush()
                 } ?: error("Provider rejected write")
-                Toast.makeText(this, "Proposta salva; ainda não executada", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Proposta ou plano salvo; ainda não executado", Toast.LENGTH_LONG).show()
             } catch (_: Exception) {
                 Toast.makeText(this, "Falha ao salvar: proposta continua local", Toast.LENGTH_LONG).show()
             }
@@ -124,6 +127,12 @@ class AgentWorkspaceActivity : ComponentActivity() {
                                 ) { Text("Salvar JSON no Drive ou armazenamento escolhido") }
                             }
                             Spacer(Modifier.height(8.dp))
+                            ScopedDrivePlanPanel { plan ->
+                                pendingExport = plan
+                                val id = JSONObject(plan).getString("request_id")
+                                createDocument.launch("RAFAELIA-SCOPE-$id.json")
+                            }
+                            Spacer(Modifier.height(8.dp))
                             Text(
                                 "A exportação é somente um envelope de intenção. " +
                                     "Uma aprovação confiável, um executor autenticado e " +
@@ -163,4 +172,50 @@ class AgentWorkspaceActivity : ComponentActivity() {
     private companion object {
         const val MAX_INTENT_BYTES = 4096
     }
+}
+
+@androidx.compose.runtime.Composable
+private fun ScopedDrivePlanPanel(export: (String) -> Unit) {
+    var root by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var plan by remember { mutableStateOf<String?>(null) }
+    val operations = listOf("LIST", "TREE", "FIND_NAME", "INDEX_LEXICAL_NAME")
+    val valid = root.matches(Regex("[A-Za-z0-9_-]{1,64}")) && selected.isNotEmpty() &&
+        (("FIND_NAME" in selected) == query.isNotBlank()) &&
+        query.toByteArray(Charsets.UTF_8).size <= 256 && query.none { it.code < 32 }
+    Text("Sandbox Drive — escopo privado", style = MaterialTheme.typography.titleMedium)
+    Text("Selecione operações de metadados. Nenhuma execução, leitura ou aprovação remota ocorre nesta tela.")
+    OutlinedTextField(value = root, onValueChange = { root = it; plan = null },
+        label = { Text("Alias da raiz autorizado pelo operador") }, modifier = Modifier.fillMaxWidth())
+    operations.forEach { op ->
+        Row {
+            Checkbox(checked = op in selected, onCheckedChange = { checked ->
+                selected = if (checked) selected + op else selected - op
+                if ("FIND_NAME" !in selected) query = ""
+                plan = null
+            })
+            Text(op)
+        }
+    }
+    if ("FIND_NAME" in selected) {
+        OutlinedTextField(value = query, onValueChange = { query = it; plan = null },
+            label = { Text("Buscar no nome, não no conteúdo") }, modifier = Modifier.fillMaxWidth())
+    }
+    Text("Limites: profundidade 2, até 500 itens, validade de 15 minutos. Sem conteúdo bruto.")
+    Button(enabled = valid, onClick = {
+        plan = JSONObject().put("schema", "rafaelia.scoped-drive-plan.v1")
+            .put("request_id", UUID.randomUUID().toString())
+            .put("root_alias", root)
+            .put("operations", JSONArray(selected.sorted()))
+            .put("query", query)
+            .put("depth", 2).put("max_items", 500)
+            .put("expires_at", System.currentTimeMillis() / 1000 + 900)
+            .put("claim_allowed", false).toString(2)
+    }) { Text("Revisar plano de escopo") }
+    plan?.let { snapshot ->
+        Text(snapshot, style = MaterialTheme.typography.bodySmall)
+        Button(onClick = { export(snapshot) }) { Text("Enviar plano para aprovação") }
+    }
+    Text("O operador autenticado deve validar a raiz, confirmar o hash e emitir a autorização. O APK não possui a chave do broker.")
 }

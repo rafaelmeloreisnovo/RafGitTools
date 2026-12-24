@@ -3,6 +3,9 @@ package com.rafgittools.ui.screens.privacy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafgittools.data.auth.AuthRepository
+import com.rafgittools.data.auth.AuthTokenCache
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import com.rafgittools.data.privacy.RepositoryPrivacyBulkResult
 import com.rafgittools.data.privacy.RepositoryPrivacyCandidate
 import com.rafgittools.data.privacy.RepositoryPrivacyManager
@@ -17,39 +20,51 @@ import javax.inject.Inject
 @HiltViewModel
 class RepositoryPrivacyViewModel @Inject constructor(
     private val manager: RepositoryPrivacyManager,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val authTokenCache: AuthTokenCache
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(RepositoryPrivacyUiState())
     val uiState: StateFlow<RepositoryPrivacyUiState> = _uiState.asStateFlow()
 
+    private var inventoryJob: Job? = null
     init { refresh() }
 
     fun refresh() {
-        viewModelScope.launch {
-            if (!authRepository.isAuthenticated() || authRepository.isOfflineMode()) {
-                _uiState.value = RepositoryPrivacyUiState(
-                    loading = false,
-                    requiresAuthentication = true
-                )
-                return@launch
+        if (_uiState.value.executing) return
+        inventoryJob?.cancel()
+        _uiState.value = _uiState.value.copy(loading = true, error = null, candidates = emptyList(),
+            selectedIds = emptySet(), manualSelection = false, inventoryVerified = false)
+        inventoryJob = viewModelScope.launch {
+            try {
+                if (!authRepository.isAuthenticated() || authRepository.isOfflineMode()) {
+                    authTokenCache.token = null
+                    _uiState.value = RepositoryPrivacyUiState(loading = false, requiresAuthentication = true)
+                    return@launch
+                }
+                val token = authRepository.getPat().getOrNull()
+                if (token.isNullOrBlank()) {
+                    authTokenCache.token = null
+                    _uiState.value = RepositoryPrivacyUiState(loading = false, requiresAuthentication = true,
+                        error = "Credencial indisponível. Reconecte sua conta GitHub.")
+                    return@launch
+                }
+                authTokenCache.token = token
+                manager.loadInventory().onSuccess { repositories ->
+                    _uiState.value = _uiState.value.copy(loading = false, requiresAuthentication = false,
+                        candidates = repositories, inventoryVerified = true, selectedIds = emptySet(), manualSelection = false)
+                }.onFailure { error ->
+                    val code = (error as? retrofit2.HttpException)?.code()
+                    _uiState.value = _uiState.value.copy(loading = false, inventoryVerified = false,
+                        requiresAuthentication = code == 401,
+                        error = if (code != null) "GitHub HTTP $code: inventário indisponível. Verifique acesso e permissões."
+                            else "Falha ao carregar inventário. Verifique a conexão e tente novamente.")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.value = _uiState.value.copy(loading = false, inventoryVerified = false,
+                    error = "Não foi possível recuperar a sessão. Tente reconectar.")
             }
-            _uiState.value = _uiState.value.copy(loading = true, error = null)
-            manager.loadInventory()
-                .onSuccess { repositories ->
-                    _uiState.value = _uiState.value.copy(
-                        loading = false,
-                        requiresAuthentication = false,
-                        candidates = repositories,
-                        selectedIds = emptySet(),
-                        manualSelection = false
-                    )
-                }
-                .onFailure { error ->
-                    _uiState.value = _uiState.value.copy(
-                        loading = false,
-                        error = error.message ?: "Unable to load GitHub repository inventory"
-                    )
-                }
         }
     }
 
@@ -159,7 +174,7 @@ class RepositoryPrivacyViewModel @Inject constructor(
     ) {
         val state = _uiState.value
         val selected = state.selectedCandidates()
-        if (state.loading || state.requiresAuthentication || selected.isEmpty() || state.executing) return
+        if (state.loading || !state.inventoryVerified || state.requiresAuthentication || selected.isEmpty() || state.executing) return
         if ((expectedRepositoryIds != null && selected.mapTo(linkedSetOf()) { it.id } != expectedRepositoryIds) ||
             (expectedTarget != null && state.targetVisibility != expectedTarget)
         ) {
@@ -171,11 +186,11 @@ class RepositoryPrivacyViewModel @Inject constructor(
             _uiState.value = state.copy(error = "Confirmation phrase does not match: $expected")
             return
         }
+        _uiState.value = state.copy(executing = true, error = null, inventoryVerified = false)
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(executing = true, error = null)
             val result = manager.changeVisibility(selected, state.targetVisibility)
             _uiState.value = _uiState.value.copy(
-                executing = false,
+                executing = true,
                 selectedIds = emptySet(),
                 manualSelection = false,
                 lastResult = result
@@ -190,14 +205,19 @@ class RepositoryPrivacyViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(
                     candidates = repositories,
                     loading = false,
+                    executing = false,
+                    inventoryVerified = true,
                     lastResult = result
                 )
             }
             .onFailure { error ->
                 _uiState.value = _uiState.value.copy(
                     loading = false,
+                    executing = false,
+                    inventoryVerified = false,
+                    candidates = emptyList(),
                     lastResult = result,
-                    error = "Mutation finished, inventory refresh failed: ${error.message}"
+                    error = "Operação concluída; falha ao atualizar inventário. Atualize antes de repetir."
                 )
             }
     }
@@ -218,7 +238,8 @@ data class RepositoryPrivacyUiState(
     val selectedIds: Set<Long> = emptySet(),
     val manualSelection: Boolean = false,
     val error: String? = null,
-    val lastResult: RepositoryPrivacyBulkResult? = null
+    val lastResult: RepositoryPrivacyBulkResult? = null,
+    val inventoryVerified: Boolean = false
 ) {
     val sourceVisibility: PrivacyVisibilityTarget
         get() = if (targetVisibility == PrivacyVisibilityTarget.PRIVATE)

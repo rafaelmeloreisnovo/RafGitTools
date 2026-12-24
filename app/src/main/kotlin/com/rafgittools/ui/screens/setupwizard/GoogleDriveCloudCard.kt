@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,9 +30,8 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import com.rafgittools.data.drive.GoogleDriveCloudRepository
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * First-party Drive browser. There is NO SAF OpenDocumentTree, phone-local
@@ -50,42 +50,51 @@ fun GoogleDriveCloudCard() {
     var publicationAuthorized by remember { mutableStateOf(false) } // per-folder; not persisted
     var items by remember { mutableStateOf<List<GoogleDriveCloudRepository.Item>>(emptyList()) }
     var nextPage by remember { mutableStateOf<String?>(null) }
+    var currentPage by remember { mutableStateOf<String?>(null) }
+    val pageHistory = remember { mutableStateListOf<String?>() }
     val folders = remember { mutableStateListOf(GoogleDriveCloudRepository.Selection("root", "Meu Drive")) }
 
-    fun load(folderId: String, pageToken: String? = null) {
+    fun load(folderId: String, pageToken: String? = null, direction: Int = 0) {
         val token = accessToken
+        if (busy) return
         if (token.isNullOrBlank()) {
             status = "BLOCKED_GOOGLE_DRIVE_AUTH_REQUIRED"
             return
         }
-        // Never display stale children from a different Drive folder on API failure.
-        if (pageToken == null) {
-            publicationAuthorized = false
+        publicationAuthorized = false
+        if (direction == 0) {
             items = emptyList()
             nextPage = null
+            currentPage = null
+            pageHistory.clear()
         }
+        busy = true
+        status = "DRIVE_REST_LISTING"
         scope.launch {
-            busy = true
-            status = "DRIVE_REST_LISTING"
-            val result = withContext(Dispatchers.IO) {
-                runCatching { drive.list(token, folderId, pageToken) }
-            }
-            result.onSuccess { page ->
-                items = if (pageToken == null) page.items else items + page.items
+            try {
+                val page = drive.list(token, folderId, pageToken)
+                if (accessToken != token || folders.last().id != folderId) return@launch
+                if (direction > 0) pageHistory.add(currentPage)
+                if (direction < 0 && pageHistory.isNotEmpty()) pageHistory.removeAt(pageHistory.lastIndex)
+                currentPage = pageToken
+                items = page.items
                 nextPage = page.next
                 status = if (nextPage == null) "DRIVE_REST_PAGE_READY"
                     else "DRIVE_REST_PAGE_PARTIAL_MORE_AVAILABLE"
-            }.onFailure { error ->
-                status = when {
-                    error.message?.contains("HTTP_401") == true -> {
-                        accessToken = null
-                        "BLOCKED_DRIVE_TOKEN_EXPIRED_RECONNECT"
-                    }
-                    else -> "BLOCKED_" + (error.message ?: "GOOGLE_DRIVE_LISTING")
-                }
-                nextPage = null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val code = GoogleDriveCloudRepository.safeFailureCode(error, "BLOCKED_DRIVE_LISTING")
+                if (code == "BLOCKED_DRIVE_HTTP_401") {
+                    accessToken = null
+                    items = emptyList()
+                    nextPage = null
+                    pageHistory.clear()
+                    status = "BLOCKED_DRIVE_TOKEN_EXPIRED_RECONNECT"
+                } else status = code
+            } finally {
+                busy = false
             }
-            busy = false
         }
     }
 
@@ -104,6 +113,7 @@ fun GoogleDriveCloudCard() {
     val consentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { activityResult ->
+        busy = false
         val intent = activityResult.data
         if (activityResult.resultCode != Activity.RESULT_OK || intent == null) {
             status = "BLOCKED_DRIVE_CONSENT_CANCELLED"
@@ -142,19 +152,20 @@ fun GoogleDriveCloudCard() {
                         .build()
                     authorization.authorize(request)
                         .addOnSuccessListener { answer ->
-                            busy = false
                             if (answer.hasResolution()) {
                                 val pending = answer.pendingIntent
                                 if (pending == null) {
+                                    busy = false
                                     status = "BLOCKED_DRIVE_CONSENT_UNAVAILABLE"
                                 } else {
                                     runCatching {
                                         consentLauncher.launch(
                                             IntentSenderRequest.Builder(pending.intentSender).build()
                                         )
-                                    }.onFailure { status = "BLOCKED_DRIVE_CONSENT_LAUNCH" }
+                                    }.onFailure { busy = false; status = "BLOCKED_DRIVE_CONSENT_LAUNCH" }
                                 }
                             } else {
+                                busy = false
                                 acceptAuthorization(answer.accessToken)
                             }
                         }
@@ -207,12 +218,24 @@ fun GoogleDriveCloudCard() {
                             style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     }
                 }
+                if (pageHistory.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = { load(current.id, pageHistory.last(), -1) },
+                        modifier = Modifier.fillMaxWidth(), enabled = !busy
+                    ) { Text("Página anterior") }
+                }
                 if (nextPage != null) {
                     OutlinedButton(
-                        onClick = { load(current.id, nextPage) },
+                        onClick = { load(current.id, nextPage, 1) },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy
+                        enabled = !busy && pageHistory.size < GoogleDriveCloudRepository.MAX_PAGES_PER_FOLDER - 1 && nextPage != currentPage
                     ) { Text("Carregar próxima página do Google Drive") }
+                }
+
+                accessToken?.let { token ->
+                    key(current.id, token) {
+                        PrivateWorkCard(drive, token, current, busy) { busy = it }
+                    }
                 }
 
                 Text(
@@ -241,24 +264,24 @@ fun GoogleDriveCloudCard() {
                         val selectedFolder = current
                         if (!token.isNullOrBlank() && publicationAuthorized && selectedFolder.id != "root") {
                             publicationAuthorized = false
+                            busy = true
+                            status = "DRIVE_CLOUD_INDEXING_SELECTED_FOLDER"
                             scope.launch {
-                                busy = true
-                                status = "DRIVE_CLOUD_INDEXING_SELECTED_FOLDER"
-                                val published = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        drive.publish(token, selectedFolder, selectedFolder)
-                                    }
-                                }
-                                published.onSuccess { receipt ->
+                                try {
+                                    val receipt = drive.publish(token, selectedFolder, selectedFolder)
                                     status = "DRIVE_CLOUD_INDEX_VERIFIED folder=" +
                                         receipt.folderName + " records=" + receipt.records +
                                         " shards=" + receipt.shards +
                                         " manifest_sha256=" + receipt.manifestSha256
-                                }.onFailure { error ->
-                                    status = "BLOCKED_DRIVE_CLOUD_INDEX_" +
-                                        (error.message ?: "TOKEN_VAZIO")
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (error: Exception) {
+                                    val code = GoogleDriveCloudRepository.safeFailureCode(error, "BLOCKED_DRIVE_CLOUD_INDEX")
+                                    if (code == "BLOCKED_DRIVE_HTTP_401") accessToken = null
+                                    status = code
+                                } finally {
+                                    busy = false
                                 }
-                                busy = false
                             }
                         } else {
                             status = "BLOCKED_DRIVE_AUTH_OR_EXPLICIT_WRITE_CONSENT_REQUIRED"
