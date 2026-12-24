@@ -78,10 +78,18 @@ class MasterCoverageProviderRoutingTests(unittest.TestCase):
         self.assertNotIn("TARGET_TASK_CMD", provider_lane)
 
     def test_single_general_root_with_allowlisted_scoped_workflows(self) -> None:
-        # START owns general orchestration. The nine specialized, path/branch-
+        # START owns general orchestration. The ten specialized, path/branch-
         # constrained workflows are separate evidence lanes, not extra roots.
         workflow_dir = ROOT / ".github" / "workflows"
         expected_scoped = {
+            "checkvalidation.yml": (
+                "  pull_request:\\n    branches: [develop]",
+                "  workflow_dispatch:",
+                "  schedule:",
+                "permissions:\\n  contents: read",
+                "persist-credentials: false",
+                "python3 checkvalidation/check.py --profile checkvalidation/profiles/rafgittools.v1.json",
+            ),
             "drive-snapshot-solo-apk.yml": (
                 "  pull_request:\n    paths:",
                 "      - 'standalone/drive-snapshot/**'",
