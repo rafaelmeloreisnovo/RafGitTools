@@ -42,9 +42,15 @@ fun RepositoryPrivacyScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var step by remember { mutableIntStateOf(0) }
     var confirmationOpen by remember { mutableStateOf(false) }
-    var showExceptions by remember { mutableStateOf(false) }
+    var showBlocked by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
     val selected = state.selectedCandidates()
     val selectedIds = selected.mapTo(linkedSetOf()) { it.id }
+    val scoped = state.candidates.filter { state.ownerIncluded(it.ownerLogin) }
+    val eligible = scoped.filter { state.isSelectable(it) }
+    val blocked = scoped.filterNot { state.isSelectable(it) }
+    val forkBlocked = blocked.count { it.hasForkConnection }
+    val visible = (if (showBlocked) blocked else eligible).filter { it.fullName.contains(search.trim(), ignoreCase = true) }
 
     Scaffold(
         topBar = {
@@ -102,11 +108,11 @@ fun RepositoryPrivacyScreen(
                             item {
                                 Card(Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text("3. Revisar plano automático", style = MaterialTheme.typography.titleLarge)
+                                        Text("3. Selecionar repositórios", style = MaterialTheme.typography.titleLarge)
                                         val ownersLabel = state.selectedOwners?.joinToString() ?: "Todas as contas autorizadas"
                                         Text("Conta: $ownersLabel")
                                         Text("Origem: ${state.sourceVisibility.apiValue} → destino: ${state.targetVisibility.apiValue}")
-                                        Text("${selected.size} repositório(s) elegível(is) preparado(s) automaticamente.")
+                                        Text("${selected.size} selecionados de ${eligible.size} elegíveis")
                                         val blocked = state.candidates.count {
                                             state.ownerIncluded(it.ownerLogin) && !it.eligibleFor(state.targetVisibility)
                                         }
@@ -125,50 +131,44 @@ fun RepositoryPrivacyScreen(
                                     }
                                 }
                             }
-                            if (selected.isNotEmpty()) {
-                                item {
-                                    Text("Prévia (${selected.size})", fontWeight = FontWeight.SemiBold)
-                                    selected.take(12).forEach { candidate ->
-                                        Text("• ${candidate.fullName}", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    if (selected.size > 12) Text("… e mais ${selected.size - 12}",
-                                        style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
                             item {
-                                TextButton(
-                                    onClick = { showExceptions = !showExceptions },
-                                    enabled = !state.executing
-                                ) {
-                                    Text(if (showExceptions) "Ocultar ajustes avançados"
-                                        else "Ajustar exceções (opcional)")
+                                OutlinedTextField(value = search, onValueChange = { search = it },
+                                    label = { Text("Buscar repositório") }, singleLine = true,
+                                    modifier = Modifier.fillMaxWidth())
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = !showBlocked, onClick = { showBlocked = false },
+                                        label = { Text("Elegíveis ${eligible.size}") }, modifier = Modifier.weight(1f))
+                                    FilterChip(selected = showBlocked, onClick = { showBlocked = true },
+                                        label = { Text("Bloqueados ${blocked.size}") }, modifier = Modifier.weight(1f))
                                 }
-                                if (showExceptions) {
+                                Text("Redes de forks bloqueadas: $forkBlocked", style = MaterialTheme.typography.bodySmall)
+                                if (!showBlocked) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TextButton(onClick = viewModel::useAutomaticSelection, enabled = !state.executing) {
-                                            Text("Automático")
-                                        }
-                                        TextButton(onClick = viewModel::clearSelection, enabled = !state.executing) {
-                                            Text("Nenhum")
-                                        }
-                                        TextButton(onClick = viewModel::selectAllEligible, enabled = !state.executing) {
-                                            Text("Todos")
-                                        }
+                                        OutlinedButton(onClick = viewModel::clearSelection, enabled = !state.executing) { Text("Limpar") }
+                                        Button(onClick = viewModel::selectAllEligible, enabled = !state.executing) { Text("Selecionar elegíveis") }
                                     }
                                 }
+                                if (visible.isEmpty()) Text("Nenhum repositório nesta seleção.", style = MaterialTheme.typography.bodyMedium)
                             }
-                            if (showExceptions) {
-                                items(
-                                    state.candidates.filter { state.isSelectable(it) },
-                                    key = { "exception:${it.id}" }
-                                ) { candidate ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(
-                                            checked = candidate.id in selectedIds,
-                                            onCheckedChange = { viewModel.toggleRepository(candidate.id) },
-                                            enabled = !state.executing
-                                        )
-                                        Text(candidate.fullName, modifier = Modifier.weight(1f))
+                            items(visible, key = { "repository:${it.id}" }) { candidate ->
+                                OutlinedCard(Modifier.fillMaxWidth()) {
+                                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        if (!showBlocked) Checkbox(checked = candidate.id in selectedIds,
+                                            onCheckedChange = { viewModel.toggleRepository(candidate.id) }, enabled = !state.executing)
+                                        else Icon(Icons.Default.Lock, contentDescription = "Bloqueado",
+                                            modifier = Modifier.padding(end = 12.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(candidate.fullName, fontWeight = FontWeight.SemiBold)
+                                            Text(if (candidate.isPrivate) "Privado" else "Público",
+                                                style = MaterialTheme.typography.labelMedium)
+                                            Text(when {
+                                                candidate.isFork -> "Fork de outro repositório"
+                                                candidate.forks > 0 -> "Rede de forks vinculada (${candidate.forks})"
+                                                !candidate.forkNetworkKnown -> "Rede de forks não verificada"
+                                                showBlocked -> candidate.blockReasonFor(state.targetVisibility) ?: "Bloqueado"
+                                                else -> "Sem vínculo de fork detectado · administrador"
+                                            }, style = MaterialTheme.typography.bodySmall)
+                                        }
                                     }
                                 }
                             }
@@ -220,7 +220,7 @@ fun RepositoryPrivacyScreen(
                                     if (step < 2) step += 1 else confirmationOpen = true
                                 },
                                 enabled = !state.executing &&
-                                    (step != 2 || selected.isNotEmpty()) &&
+                                    (step != 2 || (state.inventoryVerified && selected.isNotEmpty())) &&
                                     (step != 0 || state.candidates.isNotEmpty()),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -236,7 +236,7 @@ fun RepositoryPrivacyScreen(
         }
     }
 
-    if (confirmationOpen && !state.loading && selected.isNotEmpty()) {
+    if (confirmationOpen && !state.loading && state.inventoryVerified && selected.isNotEmpty()) {
         // Exact IDs and target are bound to what the user reviewed.
         val confirmedIds = selected.mapTo(linkedSetOf()) { it.id }
         val confirmedTarget = state.targetVisibility
@@ -363,6 +363,7 @@ private fun PrivacyConfirmationDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    var acknowledged by remember(selected.map { it.id }, target) { mutableStateOf(false) }
     val pages = selected.count { it.hasPages }
     val social = selected.count { it.stars > 0 || it.watchers > 0 || it.forks > 0 }
     AlertDialog(
@@ -381,12 +382,15 @@ private fun PrivacyConfirmationDialog(
                 Text("Impactos detectados: Pages=$pages · atividade/forks=$social")
                 selected.take(5).forEach { Text("• ${it.fullName}", style = MaterialTheme.typography.bodySmall) }
                 if (selected.size > 5) Text("… mais ${selected.size - 5}")
-                Text("Confirmação manual desta operação. Verificação GitHub por item e recibo antes de cada PATCH.",
-                    style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = acknowledged, onCheckedChange = { acknowledged = it }, enabled = !executing)
+                    Text("Revisei os repositórios e autorizo esta operação específica.")
+                }
+                Text("Verificação GitHub por item e recibo antes de cada PATCH.", style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm, enabled = !executing && selected.isNotEmpty()) {
+            Button(onClick = onConfirm, enabled = acknowledged && !executing && selected.isNotEmpty()) {
                 Text(if (target == PrivacyVisibilityTarget.PRIVATE) "Sim, tornar privado" else "Sim, tornar público")
             }
         },

@@ -50,6 +50,9 @@ class OrganizationPrivateSourceContract(unittest.TestCase):
                        '"ORG_PARTIAL_OR_PERMISSION_BLOCKED"', "requestedOrganization"):
             self.assertIn(marker, src)
         self.assertIn("_organizationStatus.value = \"USER_REPOSITORY_LIST_UNAVAILABLE\"", src)
+        self.assertIn("_organizationStatus.value = \"USER_REPOSITORY_LIST_PARTIAL\"", src)
+        self.assertIn("_organizationStatus.value = \"USER_REPOSITORY_LIST_READY\"", src)
+        self.assertIn("_remoteListingComplete.value = !terminalError && exhaustedPages", src)
 
     def test_org_input_is_explicit_and_scoped(self):
         picker = PICKER.read_text(encoding="utf8")

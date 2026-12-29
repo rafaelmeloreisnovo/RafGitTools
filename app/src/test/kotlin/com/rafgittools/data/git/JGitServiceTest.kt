@@ -178,6 +178,26 @@ class JGitServiceTest {
         }
     }
 
+    @Test
+    fun `file preview reads small committed blobs and rejects oversized blobs`() = runTest {
+        val repo = createRepositoryWithInitialCommit("preview-budget")
+        try {
+            File(repo, "large.txt").writeBytes(ByteArray(1_048_577) { 65 })
+            Git.open(repo).use { git ->
+                git.add().addFilepattern("large.txt").call()
+                git.commit().setMessage("large fixture").setAuthor("Test", "test@example.invalid").call()
+            }
+            val small = jgitService.getFileContent(repo.absolutePath, "README.md").getOrThrow()
+            assertEquals("initial", small.content)
+            val large = jgitService.getFileContent(repo.absolutePath, "large.txt")
+            assertTrue(large.isFailure)
+            assertTrue(large.exceptionOrNull()?.message?.contains("preview limit") == true)
+            assertEquals(1_048_577L, File(repo, "large.txt").length())
+        } finally {
+            repo.deleteRecursively()
+        }
+    }
+
     private suspend fun createLeaseFixture(prefix: String): LeaseFixture {
         val remoteBare = Files.createTempDirectory("$prefix-remote").toFile()
         Git.init().setBare(true).setDirectory(remoteBare).call().close()

@@ -76,7 +76,7 @@ def plan_or_create(owner, name, operation="plan", confirm="", rights=False,
         return receipt("BLOCKED_PRECHECK", owner, name, "absence_not_authoritatively_proven")
 
     endpoint = "/user/repos" if owner.casefold() == "rafaelmeloreisnovo" else "/orgs/" + owner + "/repos"
-    create_status, _ = client("POST", endpoint, {
+    create_status, created = client("POST", endpoint, {
         "name": name, "private": True, "auto_init": True,
         "has_issues": True, "has_wiki": False,
     })
@@ -87,9 +87,18 @@ def plan_or_create(owner, name, operation="plan", confirm="", rights=False,
     if read_status != 200 or not isinstance(after, dict):
         return receipt("CREATED_READBACK_TOKEN_VAZIO", owner, name,
                        "POST_201_but_readback_missing;no_automatic_retry")
+    observed_owner = after.get("owner")
+    repo_id = after.get("id")
+    created_id = created.get("id") if isinstance(created, dict) else None
+    expected_url = "https://github.com/" + owner + "/" + name
     if (str(after.get("full_name", "")).casefold() != (owner + "/" + name).casefold()
             or after.get("private") is not True
-            or str((after.get("owner") or {}).get("login", "")).casefold() != owner.casefold()):
+            or not isinstance(observed_owner, dict)
+            or str(observed_owner.get("login", "")).casefold() != owner.casefold()
+            or type(repo_id) is not int or repo_id <= 0
+            or type(created_id) is not int or created_id != repo_id
+            or not isinstance(after.get("html_url"), str)
+            or after["html_url"].casefold() != expected_url.casefold()):
         return receipt("CREATED_READBACK_MISMATCH", owner, name,
                        "identity_or_visibility_mismatch;no_automatic_retry")
     return receipt("CREATED_READBACK_VERIFIED", owner, name, observed=after)

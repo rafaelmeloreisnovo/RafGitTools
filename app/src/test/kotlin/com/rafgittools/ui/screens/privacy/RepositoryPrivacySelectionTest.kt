@@ -103,6 +103,16 @@ class RepositoryPrivacySelectionTest {
         assertFalse(reversed.sourceVisibility == reversed.targetVisibility)
     }
 
+    @Test
+    fun `select all excludes forks roots with forks and unknown metadata`() {
+        val original = candidate(1, "personal", private = false)
+        val candidates = listOf(original, original.copy(id = 2, isFork = true),
+            original.copy(id = 3, forks = 1), original.copy(id = 4, forkNetworkKnown = false))
+        val state = RepositoryPrivacyUiState(candidates = candidates, manualSelection = true,
+            selectedIds = setOf(1L, 2L, 3L, 4L))
+        assertEquals(listOf(1L), state.selectedCandidates().map { it.id })
+    }
+
     private fun candidate(id: Long, owner: String, private: Boolean) = PrivacyRepositoryDto(
         id = id,
         name = "repo-$id",

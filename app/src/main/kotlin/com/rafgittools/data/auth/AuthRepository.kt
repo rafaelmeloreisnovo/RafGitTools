@@ -11,6 +11,7 @@ import com.rafgittools.core.security.InputValidationType
 import com.rafgittools.core.security.SecurityException
 import com.rafgittools.core.security.SecurityManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -146,6 +147,8 @@ class AuthRepository @Inject constructor(
             Result.success(
                 securityManager.decryptData(encryptedToken, PAT_KEY_ALIAS).getOrThrow()
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -159,6 +162,8 @@ class AuthRepository @Inject constructor(
             Result.success(
                 securityManager.decryptData(encryptedToken, REFRESH_TOKEN_KEY_ALIAS).getOrThrow()
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -185,6 +190,8 @@ class AuthRepository @Inject constructor(
             val methodValue = preferences[AUTH_METHOD_KEY]
                 ?: return Result.failure(Exception("No auth method stored"))
             Result.success(AuthMethod.valueOf(methodValue))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

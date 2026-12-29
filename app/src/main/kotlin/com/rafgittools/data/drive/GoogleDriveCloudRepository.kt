@@ -11,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -41,6 +42,23 @@ class GoogleDriveCloudRepository(
         const val MAX_SHARDS = 256
         const val MAX_INDEX_BYTES = 32 * 1024 * 1024
         private const val MAX_HTTP_BYTES = 2 * 1024 * 1024
+        internal const val MAX_PAGES_PER_FOLDER = 512
+        internal const val MAX_INVENTORY_PAGES = 10_000
+
+        internal fun safeFailureCode(error: Throwable, fallback: String): String {
+            val code = error.message.orEmpty()
+            return if (Regex("BLOCKED_(DRIVE|WORK)_[A-Z0-9_]{1,100}").matches(code)) code else fallback
+        }
+
+        internal fun checkPageBudget(folderPages: Int, totalPages: Int) {
+            require(folderPages in 1..MAX_PAGES_PER_FOLDER &&
+                totalPages in 1..MAX_INVENTORY_PAGES) { "BLOCKED_DRIVE_PAGE_BUDGET" }
+        }
+
+        internal fun checkedSize(raw: String): Long {
+            require(raw.matches(Regex("[0-9]{1,19}"))) { "BLOCKED_DRIVE_INVALID_SIZE" }
+            return raw.toLongOrNull() ?: throw IllegalArgumentException("BLOCKED_DRIVE_INVALID_SIZE")
+        }
         private val ID_PATTERN = Regex("[A-Za-z0-9_-]{1,256}")
 
         internal fun checkedId(id: String): String {
@@ -150,7 +168,7 @@ class GoogleDriveCloudRepository(
             val mime = f.get("mimeType")?.asString ?: "application/octet-stream"
             val rawSize = f.get("size")
             val size = if (rawSize == null || rawSize.isJsonNull) null
-                else rawSize.asLong.also { require(it >= 0L) { "BLOCKED_DRIVE_NEGATIVE_SIZE" } }
+                else checkedSize(rawSize.asString)
             val permission = f.getAsJsonObject("capabilities")?.get("canAddChildren")
             items += Item(id, name, mime, size,
                 if (permission == null || permission.isJsonNull) null else permission.asBoolean)
@@ -169,14 +187,20 @@ class GoogleDriveCloudRepository(
         val visited = HashSet<String>()
         val paths = HashSet<String>()
         val rows = ArrayList<Row>()
+        val itemIds = HashSet<String>()
+        itemIds.add(source.id)
+        var totalPages = 0
         while (pending.isNotEmpty()) {
             val (folderId, parentPath) = pending.removeFirst()
             if (!visited.add(folderId)) throw IOException("BLOCKED_DRIVE_DUPLICATE_FOLDER")
             var next: String? = null
             val pageTokens = HashSet<String>()
+            var folderPages = 0
             do {
+                checkPageBudget(++folderPages, ++totalPages)
                 val page = list(token, folderId, next, 100)
                 for (item in page.items) {
+                    if (!itemIds.add(item.id)) throw IOException("BLOCKED_DRIVE_DUPLICATE_ITEM_ID")
                     val segment = encodedSegment(item.name)
                     val path = if (parentPath.isBlank()) segment else parentPath + "/" + segment
                     if (!paths.add(path)) throw IOException("BLOCKED_DRIVE_DUPLICATE_PATH")
@@ -267,6 +291,88 @@ class GoogleDriveCloudRepository(
             throw IOException("BLOCKED_DRIVE_READBACK_SHA256_MISMATCH")
         }
         return id to sha256(remote)
+    }
+
+    // Private workbench: the plan is data, not downloadable executable code.
+    data class WorkPreview(val folderId: String, val plan: com.rafgittools.work.RafWorkCore.Plan)
+    data class WorkResult(val name: String, val sha256: String, val lines: List<String>)
+
+    private fun requirePrivateWorkObject(token: String, id: String, parent: String? = null) {
+        val url = endpoint("drive/v3/files/" + checkedId(id)).newBuilder()
+            .addQueryParameter("fields", "id,ownedByMe,shared,trashed,parents,permissions(type,role),capabilities(canAddChildren)")
+            .addQueryParameter("supportsAllDrives", "true").build()
+        val obj = JsonParser.parseString(String(perform(token, Request.Builder().url(url).get().build(), 200), Charsets.UTF_8)).asJsonObject
+        val perms = obj.getAsJsonArray("permissions") ?: throw IOException("BLOCKED_WORK_ACL_UNKNOWN")
+        require(obj.get("id")?.asString == id && obj.get("ownedByMe")?.asBoolean == true &&
+            obj.get("shared")?.asBoolean == false && obj.get("trashed")?.asBoolean == false &&
+            perms.size() == 1 && perms[0].asJsonObject.get("type")?.asString == "user" &&
+            perms[0].asJsonObject.get("role")?.asString == "owner") { "BLOCKED_WORK_ACL" }
+        if (parent != null) require(obj.getAsJsonArray("parents")?.any { it.asString == parent } == true) { "BLOCKED_WORK_PARENT" }
+        else require(obj.getAsJsonObject("capabilities")?.get("canAddChildren")?.asBoolean == true) { "BLOCKED_WORK_DESTINATION" }
+    }
+
+    private suspend fun workChildren(token: String, folder: String): Map<String, Item> {
+        val result = linkedMapOf<String, Item>(); val tokens = hashSetOf<String>(); var next: String? = null; var pages = 0
+        do {
+            require(++pages <= 16) { "BLOCKED_WORK_PAGE_LIMIT" }
+            val page = list(token, folder, next, 100)
+            for (item in page.items) if (item.name == "WORKPLAN.tsv" || item.name.matches(Regex("[a-z0-9_]{1,40}\\.tsv"))) {
+                require(!item.folder && item.mime != "application/vnd.google-apps.shortcut" && result.put(item.name, item) == null) { "BLOCKED_WORK_DUPLICATE_OR_SHORTCUT" }
+            }
+            next = page.next
+            require(next == null || tokens.add(next)) { "BLOCKED_WORK_PAGE_REPEAT" }
+        } while (next != null)
+        return result
+    }
+
+    private fun readWorkFile(token: String, folder: String, item: Item): ByteArray {
+        require(item.size != null && item.size in 1L..com.rafgittools.work.RafWorkCore.MAX_FILE.toLong()) { "BLOCKED_WORK_SIZE" }
+        requirePrivateWorkObject(token, item.id, folder)
+        val url = endpoint("drive/v3/files/" + checkedId(item.id)).newBuilder()
+            .addQueryParameter("alt", "media").addQueryParameter("supportsAllDrives", "true").build()
+        val b = perform(token, Request.Builder().url(url).get().build(), 200)
+        require(b.size.toLong() == item.size) { "BLOCKED_WORK_SIZE_DRIFT" }
+        return b
+    }
+
+    private suspend fun loadWorkPlan(token: String, folder: Selection): Pair<WorkPreview, Map<String, Item>> {
+        require(folder.id != "root") { "BLOCKED_WORK_ROOT" }
+        requirePrivateWorkObject(token, folder.id)
+        val children = workChildren(token, folder.id)
+        val manifest = children["WORKPLAN.tsv"] ?: throw IOException("BLOCKED_WORKPLAN_MISSING")
+        val plan = com.rafgittools.work.RafWorkCore.compile(readWorkFile(token, folder.id, manifest))
+        for (module in plan.modules) require(children[module.name]?.size == module.bytes.toLong()) { "BLOCKED_WORK_MODULE_MISSING_OR_SIZE" }
+        return WorkPreview(folder.id, plan) to children
+    }
+
+    suspend fun prepareWork(token: String, folder: Selection): WorkPreview = withContext(Dispatchers.IO) {
+        val (preview, children) = loadWorkPlan(token, folder)
+        // Dry validation of actual data, bounded and read-only. No write before approval.
+        for (module in preview.plan.modules) {
+            val item = children[module.name] ?: throw IOException("BLOCKED_WORK_MODULE_MISSING")
+            com.rafgittools.work.RafWorkCore.execute(module, readWorkFile(token, folder.id, item))
+        }
+        preview
+    }
+
+    suspend fun executeApprovedWork(token: String, folder: Selection, approved: WorkPreview): WorkResult = withContext(Dispatchers.IO) {
+        require(approved.folderId == folder.id) { "BLOCKED_WORK_FOLDER_DRIFT" }
+        val (fresh, children) = loadWorkPlan(token, folder)
+        require(fresh.plan.hash == approved.plan.hash) { "BLOCKED_WORK_PLAN_DRIFT" }
+        val data = linkedMapOf<String, ByteArray>()
+        for (module in fresh.plan.modules) {
+            val item = children[module.name] ?: throw IOException("BLOCKED_WORK_MODULE_MISSING")
+            data[module.name] = readWorkFile(token, folder.id, item)
+        }
+        val result = com.rafgittools.work.RafWorkCore.result(fresh.plan, approved.plan.hash, data)
+        // Recheck plan and destination before any write. No overwrite or GitHub transfer.
+        require(loadWorkPlan(token, folder).first.plan.hash == approved.plan.hash) { "BLOCKED_WORK_PLAN_DRIFT" }
+        requirePrivateWorkObject(token, folder.id)
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        val name = "WORK_RESULT_" + UUID.randomUUID().toString() + ".tsv"
+        val (id, hash) = uploadAndReadback(token, folder.id, name, result, "text/tab-separated-values")
+        requirePrivateWorkObject(token, id, folder.id)
+        WorkResult(name, hash, String(result, Charsets.US_ASCII).lineSequence().filter { it.isNotBlank() }.take(100).toList())
     }
 
     /**

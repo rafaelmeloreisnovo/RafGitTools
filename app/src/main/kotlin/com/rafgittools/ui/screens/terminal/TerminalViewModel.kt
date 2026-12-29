@@ -8,6 +8,7 @@ import com.rafgittools.terminal.TerminalEmulator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
@@ -77,8 +78,13 @@ class TerminalViewModel @Inject constructor() : ViewModel() {
     }
 
     fun executeCommand(rawInput: String = _currentInput.value) {
+        if (_isRunning.value) return
         val command = rawInput.trim()
         if (command.isBlank()) return
+        if (command.length > 8192) {
+            appendLine(TerminalLine.Error("Command exceeds input limit"))
+            return
+        }
 
         _currentInput.value = ""
         appendLine(TerminalLine.Input("$PROMPT$command"))
@@ -107,8 +113,8 @@ class TerminalViewModel @Inject constructor() : ViewModel() {
             return
         }
 
+        _isRunning.value = true
         viewModelScope.launch {
-            _isRunning.value = true
             try {
                 val result = TerminalEmulator.executeCommand(
                     command = command,
@@ -117,11 +123,12 @@ class TerminalViewModel @Inject constructor() : ViewModel() {
                 )
 
                 if (result.output.isNotBlank()) {
-                    result.output.lines().take(500).forEach { line ->
-                        appendLine(TerminalLine.Output(AnsiOutputProcessor.strip(line)))
+                    val outputLines = result.output.lineSequence().take(501).toList()
+                    outputLines.take(500).forEach { line ->
+                        appendLine(TerminalLine.Output(AnsiOutputProcessor.strip(line).take(4096)))
                     }
-                    if (result.output.lines().size > 500) {
-                        appendLine(TerminalLine.Info("... output truncated at 500 lines"))
+                    if (outputLines.size > 500 || result.truncated || outputLines.any { it.length > 4096 }) {
+                        appendLine(TerminalLine.Info("... output truncated by terminal memory/display limit"))
                     }
                 }
 
@@ -134,6 +141,8 @@ class TerminalViewModel @Inject constructor() : ViewModel() {
                 if (result.output.isBlank() && result.error == null) {
                     appendLine(TerminalLine.Output("(no output)"))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 appendLine(TerminalLine.Error("Failed to execute: ${e.message}"))
             } finally {
@@ -146,13 +155,15 @@ class TerminalViewModel @Inject constructor() : ViewModel() {
         val help = """
 Available commands:
   Read-only git operations:
+    Git uses the built-in read-only JGit engine (no external Git binary).
     git status          — show working tree status
     git log --oneline   — compact commit history
     git diff            — show unstaged changes
-    git show <ref>      — show object content
+    git show <ref>      — show commit summary or small blob
     git rev-parse HEAD  — resolve ref to hash
     git ls-files        — list tracked files
-    git grep <pattern>  — search in tracked files
+    git grep <pattern>  — literal search in bounded tracked blobs
+    git branch          — list local branches
     git blame <file>    — annotate file with commit info
 
   File operations:

@@ -78,10 +78,18 @@ class MasterCoverageProviderRoutingTests(unittest.TestCase):
         self.assertNotIn("TARGET_TASK_CMD", provider_lane)
 
     def test_single_general_root_with_allowlisted_scoped_workflows(self) -> None:
-        # START owns general orchestration. The eight specialized, path/branch-
+        # START owns general orchestration. The ten specialized, path/branch-
         # constrained workflows are separate evidence lanes, not extra roots.
         workflow_dir = ROOT / ".github" / "workflows"
         expected_scoped = {
+            "checkvalidation.yml": (
+                "  pull_request:\n    branches: [develop]",
+                "  workflow_dispatch:",
+                "  schedule:",
+                "permissions:\n  contents: read",
+                "persist-credentials: false",
+                "python3 checkvalidation/check.py --profile checkvalidation/profiles/rafgittools.v1.json",
+            ),
             "drive-snapshot-solo-apk.yml": (
                 "  pull_request:\n    paths:",
                 "      - 'standalone/drive-snapshot/**'",
@@ -113,6 +121,12 @@ class MasterCoverageProviderRoutingTests(unittest.TestCase):
             "rafaelia-middlefield-bridge-scoped.yml": (
                 "  pull_request:\n    paths:",
                 "      - lab/rafaelia-middlefield-bridge-20261031-hold",
+            ),
+            "rafaelia-provider-enforcement.yml": (
+                "  pull_request:\n    branches: [main]\n    paths:",
+                "      - 'scripts/ci/rafaelia_provider_ruleset_v1.py'",
+                "      - 'tests/test_rafaelia_provider_ruleset_v1.py'",
+                "  workflow_dispatch:",
             ),
             "rafaelia-rapidtools-lab-scoped.yml": (
                 "      - lab/rafaelia-rapidtools-arm32-arm64-20261031-hold",

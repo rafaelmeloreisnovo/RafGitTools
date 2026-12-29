@@ -1,0 +1,10 @@
+{
+  "schema": "raf.hardware-bench.v1",
+  "job_id": "OMEGA92-RELMAT256",
+  "workload": "relmat256",
+  "rounds": 32,
+  "samples": 5,
+  "seed": 42,
+  "input": "SYNTHETIC_ONLY",
+  "claim_allowed": false
+}

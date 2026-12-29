@@ -61,7 +61,7 @@ def validate(data: object, source_path: pathlib.Path | None = None) -> list[dict
         return errors
     if data["schema_id"] != SUPPORTED_SCHEMA_ID:
         errors.append(issue("SCHEMA_ID_UNSUPPORTED", "$.schema_id", f"expected {SUPPORTED_SCHEMA_ID!r}"))
-    if data["schema_version"] != SUPPORTED_SCHEMA_VERSION:
+    if type(data["schema_version"]) is not int or data["schema_version"] != SUPPORTED_SCHEMA_VERSION:
         errors.append(issue("SCHEMA_VERSION_UNSUPPORTED", "$.schema_version", "only schema version 1 is accepted"))
     if not isinstance(data["producer_repo"], str) or "/" not in data["producer_repo"]:
         errors.append(issue("PRODUCER_REPO_INVALID", "$.producer_repo", "expected owner/repository"))
@@ -71,6 +71,8 @@ def validate(data: object, source_path: pathlib.Path | None = None) -> list[dict
         errors.append(issue("CONSUMERS_INVALID", "$.consumers_known", "must be an array"))
     if not isinstance(data["change_classes"], list) or not data["change_classes"]:
         errors.append(issue("CHANGE_CLASSES_INVALID", "$.change_classes", "must be a non-empty array"))
+    elif any(not isinstance(value, str) for value in data["change_classes"]):
+        errors.append(issue("CHANGE_CLASSES_INVALID", "$.change_classes", "entries must be strings"))
     else:
         unknown = sorted(set(data["change_classes"]) - ALLOWED_CHANGE_CLASSES)
         if unknown:
@@ -83,6 +85,8 @@ def validate(data: object, source_path: pathlib.Path | None = None) -> list[dict
         errors.append(issue("GOLDEN_DIGEST_FORMAT_INVALID", "$.golden_fixture_digest", "expected sha256:<64 lowercase hex>"))
     if not isinstance(data["negative_fixture_refs"], list) or not data["negative_fixture_refs"]:
         errors.append(issue("NEGATIVE_FIXTURES_MISSING", "$.negative_fixture_refs", "at least one negative fixture is required"))
+    if type(data["claim_allowed_from_interop"]) is not bool:
+        errors.append(issue("CLAIM_FLAG_INVALID", "$.claim_allowed_from_interop", "must be boolean"))
     receipt = data["cross_repo_execution_receipt"]
     if data["claim_allowed_from_interop"] is True and (receipt == TOKEN_VAZIO or not isinstance(receipt, str) or not receipt.strip()):
         errors.append(issue("CLAIM_WITHOUT_CROSS_REPO_RECEIPT", "$.claim_allowed_from_interop", "interop claim cannot be promoted without a concrete execution receipt"))
@@ -145,6 +149,9 @@ def validate(data: object, source_path: pathlib.Path | None = None) -> list[dict
             if any(k not in art for k in required):
                 errors.append(issue("ARTIFACT_FIELDS_MISSING", f"$.observations.artifacts[{idx}]", "artifact identity fields missing"))
                 continue
+            if any(not isinstance(art[k], str) or not art[k].strip() for k in required):
+                errors.append(issue("ARTIFACT_FIELDS_INVALID", f"$.observations.artifacts[{idx}]", "identity fields must be nonempty strings"))
+                continue
             key = (art["producer_commit"], art["revision_id"])
             previous = by_identity.get(key)
             if previous is not None and previous["content_hash"] != art["content_hash"]:
@@ -156,10 +163,12 @@ def validate(data: object, source_path: pathlib.Path | None = None) -> list[dict
     else:
         expected_ctx = provider.get("required_context_expected")
         observed_ctx = provider.get("required_context_observed")
-        if expected_ctx != observed_ctx or provider.get("provider_enforcement_observed") is not True:
+        if not isinstance(expected_ctx, str) or not expected_ctx.strip() or expected_ctx != observed_ctx or provider.get("provider_enforcement_observed") is not True:
             errors.append(issue("PROVIDER_CONTEXT_UNBOUND", "$.observations.provider", "required context is not observed as provider-enforced"))
         head = provider.get("head_sha")
         approval = provider.get("approval_sha")
+        if not isinstance(head, str) or not SHA40.fullmatch(head):
+            errors.append(issue("PROVIDER_HEAD_INVALID", "$.observations.provider.head_sha", "exact head SHA required"))
         if approval not in (TOKEN_VAZIO, head):
             errors.append(issue("APPROVAL_SHA_STALE", "$.observations.provider.approval_sha", "approval is not bound to the current head SHA"))
         if data["claim_allowed_from_interop"] is True and provider.get("independent_approval_observed") is not True:
@@ -171,6 +180,9 @@ def validate(data: object, source_path: pathlib.Path | None = None) -> list[dict
         for idx, dev in enumerate(obs["devices"]):
             if not isinstance(dev, dict) or "receipt_id" not in dev or "role" not in dev:
                 errors.append(issue("DEVICE_RECEIPT_INVALID", f"$.observations.devices[{idx}]", "receipt_id and role required"))
+                continue
+            if any(not isinstance(dev[k], str) or not dev[k].strip() for k in ("receipt_id", "role")):
+                errors.append(issue("DEVICE_RECEIPT_INVALID", f"$.observations.devices[{idx}]", "receipt_id and role must be nonempty strings"))
                 continue
             receipt_roles[dev["receipt_id"]].add(dev["role"])
         for receipt_id, roles in receipt_roles.items():
@@ -194,6 +206,9 @@ def validate(data: object, source_path: pathlib.Path | None = None) -> list[dict
         for idx, row in enumerate(obs["metric_series"]):
             if not isinstance(row, dict) or "pool_id" not in row or any(k not in row for k in fields):
                 errors.append(issue("METRIC_SERIES_ROW_INVALID", f"$.observations.metric_series[{idx}]", "pool identity dimensions are incomplete"))
+                continue
+            if any(not isinstance(row[k], str) or not row[k].strip() for k in ("pool_id", *fields)):
+                errors.append(issue("METRIC_SERIES_ROW_INVALID", f"$.observations.metric_series[{idx}]", "identity dimensions must be nonempty strings"))
                 continue
             pools[row["pool_id"]].add(tuple(row[k] for k in fields))
         for pool_id, identities in pools.items():

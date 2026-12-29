@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.rafgittools.benchmark.ContextualCreditsInfo
 import com.rafgittools.benchmark.RafScreenCredits
 import com.rafgittools.R
+import com.rafgittools.BuildConfig
 import com.rafgittools.core.feature.FeatureFlags
 import com.rafgittools.core.localization.Language
 
@@ -106,6 +107,25 @@ fun SettingsScreen(
                 .padding(padding),
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
+            // Existing benchmark operator; no automatic execution or permission change.
+            item {
+                SettingsSectionHeader(title = "RAFCODEΦ · Execução e silício")
+            }
+            item {
+                ClickableSettingsItem(
+                    icon = Icons.Default.Code,
+                    title = "Laboratório de benchmark",
+                    subtitle = "Abrir operador existente · execução por confirmação humana",
+                    onClick = { context.startActivity(Intent(context, com.rafgittools.RafBenchmarkActivity::class.java)) }
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("Seleção de runtime · ARM64") },
+                    supportingContent = { Text("ART/DEX · ELF escalar · NEON · GPU · TCG · KVM · GZVM. Política comparativa local; integração dos executores ainda não verificada.") }
+                )
+            }
+
             // Appearance Section
             item {
                 SettingsSectionHeader(title = stringResource(R.string.settings_section_appearance))
@@ -224,7 +244,7 @@ fun SettingsScreen(
                 ClickableSettingsItem(
                     icon = Icons.Default.Info,
                     title = stringResource(R.string.settings_about_rafgittools),
-                    subtitle = stringResource(R.string.settings_version_alpha),
+                    subtitle = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · " + BuildConfig.SOURCE_REVISION.take(12),
                     onClick = { showAboutDialog = true }
                 )
             }
@@ -552,7 +572,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                 )
                 
                 Text(
-                    text = stringResource(R.string.settings_version_alpha),
+                    text = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · " + BuildConfig.SOURCE_REVISION.take(12),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

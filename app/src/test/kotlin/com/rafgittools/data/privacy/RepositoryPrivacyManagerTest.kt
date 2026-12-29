@@ -186,6 +186,24 @@ class RepositoryPrivacyManagerTest {
         coVerify(exactly = 0) { api.updateVisibility(any(), any(), any()) }
     }
 
+    @Test
+    fun `fork network and unknown metadata never authorize patch`() = runTest {
+        val root = repo(1, "root")
+        val linked = root.copy(forksCount = 2).toCandidate()
+        val parent = root.copy(parent = PrivacyRepositoryRelationDto(9)).toCandidate()
+        val network = root.copy(networkCount = 5).toCandidate()
+        val unknown = root.copy(isFork = null).toCandidate()
+        val unknownCount = root.copy(forksCount = null).toCandidate()
+        listOf(linked, parent, network, unknown, unknownCount).forEach {
+            assertFalse(it.eligibleFor(PrivacyVisibilityTarget.PRIVATE))
+        }
+        coEvery { api.getRepository("rafael", "root") } returns root.copy(networkCount = 1)
+        every { receiptStore.save(any()) } returns Result.success("/private/checkpoint.json")
+        val result = manager.makePrivate(listOf(root.toCandidate()))
+        assertEquals(1, result.receipt.skipped)
+        coVerify(exactly = 0) { api.updateVisibility(any(), any(), any()) }
+    }
+
     private fun repo(
         id: Long,
         name: String,

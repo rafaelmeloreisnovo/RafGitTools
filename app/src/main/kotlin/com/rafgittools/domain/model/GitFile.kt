@@ -32,5 +32,6 @@ data class FileContent(
     val encoding: String,
     val size: Long,
     val language: String?,
-    val isBinary: Boolean
+    val isBinary: Boolean,
+    val objectId: String? = null
 ) : Parcelable

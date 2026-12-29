@@ -64,7 +64,7 @@ class AuthViewModel @Inject constructor(
                 )
 
             if (incompleteOnlineIdentity) {
-                authRepository.clearAuthState()
+                // Fail closed in memory; a read/decryption failure is not consent to erase credentials.
                 authTokenCache.token = null
                 _isAuthenticated.value = false
                 _username.value = null
@@ -75,7 +75,7 @@ class AuthViewModel @Inject constructor(
 
             _isAuthenticated.value = authenticated
             _username.value = username
-            authTokenCache.token = token
+            authTokenCache.token = if (authenticated && !offline) token else null
             _selectedMethod.value = method
 
             if (!authenticated && !offline) {

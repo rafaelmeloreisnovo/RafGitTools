@@ -50,14 +50,17 @@ data class PrivacyRepositoryDto(
     @SerializedName("full_name") val fullName: String,
     val owner: PrivacyRepositoryOwnerDto,
     @SerializedName("private") val isPrivate: Boolean,
-    @SerializedName("fork") val isFork: Boolean,
+    @SerializedName("fork") val isFork: Boolean?,
     val visibility: String? = null,
     val archived: Boolean = false,
     val disabled: Boolean = false,
     @SerializedName("has_pages") val hasPages: Boolean = false,
     @SerializedName("stargazers_count") val stargazersCount: Int = 0,
     @SerializedName("watchers_count") val watchersCount: Int = 0,
-    @SerializedName("forks_count") val forksCount: Int = 0,
+    @SerializedName("forks_count") val forksCount: Int? = 0,
+    @SerializedName("network_count") val networkCount: Int? = null,
+    val parent: PrivacyRepositoryRelationDto? = null,
+    val source: PrivacyRepositoryRelationDto? = null,
     val permissions: PrivacyRepositoryPermissionsDto? = null
 )
 
@@ -73,3 +76,5 @@ data class PrivacyRepositoryPermissionsDto(
     val triage: Boolean = false,
     val pull: Boolean = false
 )
+
+data class PrivacyRepositoryRelationDto(val id: Long)

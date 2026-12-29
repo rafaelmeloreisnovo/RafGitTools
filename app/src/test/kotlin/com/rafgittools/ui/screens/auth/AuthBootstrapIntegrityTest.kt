@@ -42,7 +42,7 @@ class AuthBootstrapIntegrityTest {
     }
 
     @Test
-    fun `online session with method and token but missing username is cleared fail closed`() = runTest(dispatcher) {
+    fun `online session with method and token but missing username fails closed without erasing credentials`() = runTest(dispatcher) {
         val token = "TEST_VALID_TOKEN_12345678901234567890"
         coEvery { authRepository.isAuthenticated() } returns true
         coEvery { authRepository.isOfflineMode() } returns false
@@ -59,11 +59,25 @@ class AuthBootstrapIntegrityTest {
         )
         dispatcher.scheduler.advanceUntilIdle()
 
-        coVerify(exactly = 1) { authRepository.clearAuthState() }
+        coVerify(exactly = 0) { authRepository.clearAuthState() }
         assertThat(authTokenCache.token).isNull()
         assertThat(vm.isAuthenticated.value).isFalse()
         assertThat(vm.username.value).isNull()
         assertThat(vm.selectedMethod.value).isNull()
         assertThat(vm.uiState.value).isEqualTo(AuthUiState.ChoosingMethod)
     }
+    @Test
+    fun `temporary token read error preserves encrypted credentials`() = runTest(dispatcher) {
+        coEvery { authRepository.isAuthenticated() } returns true
+        coEvery { authRepository.isOfflineMode() } returns false
+        coEvery { authRepository.getAuthMethod() } returns Result.success(AuthMethod.PAT)
+        coEvery { authRepository.getPat() } returns Result.failure(java.io.IOException("fixture read failure"))
+        coEvery { authRepository.getUsername() } returns "fixture-user"
+        val vm = AuthViewModel(authRepository, authTokenCache, deviceFlowManager, ghCliAuthImporter, sshKeyManager)
+        dispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 0) { authRepository.clearAuthState() }
+        assertThat(authTokenCache.token).isNull()
+        assertThat(vm.isAuthenticated.value).isFalse()
+    }
+
 }

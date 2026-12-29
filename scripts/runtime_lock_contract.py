@@ -43,10 +43,19 @@ class ContractError(ValueError):
     """Raised when the lock violates the canonical contract."""
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ContractError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def load_lock(path: Path) -> dict[str, Any]:
     try:
         with path.open("r", encoding="utf-8") as handle:
-            data = json.load(handle)
+            data = json.load(handle, object_pairs_hook=_unique_json_object)
     except FileNotFoundError as exc:
         raise ContractError(f"lock file not found: {path}") from exc
     except json.JSONDecodeError as exc:
@@ -87,6 +96,8 @@ def validate(data: dict[str, Any], require_artifact_hashes: bool = False) -> dic
     else:
         if integration.get("name") != "rafaelmeloreisnovo/RafGitTools":
             errors.append("integration_repository.name must be rafaelmeloreisnovo/RafGitTools")
+        if integration.get("url") != "https://github.com/rafaelmeloreisnovo/RafGitTools.git":
+            errors.append("integration_repository.url must match canonical repository")
         if integration.get("branch") != "main":
             errors.append("integration_repository.branch must be main")
         if integration.get("commit") != "SELF":
@@ -109,6 +120,8 @@ def validate(data: dict[str, Any], require_artifact_hashes: bool = False) -> dic
         entry = mapped.get(name)
         if entry is None:
             continue
+        if entry.get("url") != f"https://github.com/{name}.git":
+            errors.append(f"{name}.url must match canonical repository")
         if entry.get("branch") != expected_branch:
             errors.append(f"{name}.branch must be {expected_branch!r}")
         commit = entry.get("commit")
