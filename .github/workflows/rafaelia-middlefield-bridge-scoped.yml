@@ -46,6 +46,8 @@ jobs:
           python3 LAB_RAPIDTOOLS_OMEGA/bridge/cloud_custody.py --selftest
           python3 -I -B -m unittest discover -s tools -p 'test_bittools_incremental_byte_ledger_v1.py' -v
           python3 -I -B -m py_compile tools/bittools_incremental_byte_ledger_v1.py
+      - name: Branch reconciliation feedback falsifiers (read-only)
+        run: node --test LAB_RAPIDTOOLS_OMEGA/bridge/tests/test_branch_quality_feedback_v1.mjs
       - name: Execute editable pipeline with CI-only privilege
         run: python3 LAB_RAPIDTOOLS_OMEGA/bridge/bridge.py --run-safe --out-dir "${{ runner.temp }}/rafaelia-cloud-custody/bridge-receipts"
       - name: Close custody window even after failed tests

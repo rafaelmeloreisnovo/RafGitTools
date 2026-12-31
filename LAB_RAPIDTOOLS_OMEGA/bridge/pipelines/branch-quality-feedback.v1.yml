@@ -1,0 +1,20 @@
+schema: bridge.quality-feedback.candidate.v1
+extends:
+  - configs/agent-entry-kernel.v1.json
+  - configs/uncertainty-urgency-friction-ethics-license.v3.json
+  - RLL:data/governance/RLL_GAP_RETROFEEDBACK_V4.json
+  - RLL:.github/workflow-orchestrator/BRANCH_MATURITY.md
+pipeline: LOCAL_CI_READONLY
+stages:
+  - bind_exact_refs
+  - compare_path_blob_mode
+  - classify_provider_observations
+  - rank_by_urgency_and_dependency
+  - preserve_falsifiers_and_receipts
+  - propose_minimal_forward_port
+  - await_explicit_human_decision
+credential_policy: provider_vault_reference_only
+secret_values: prohibited
+privileged_remote_execution: false
+automatic_merge: false
+claim_allowed: false
