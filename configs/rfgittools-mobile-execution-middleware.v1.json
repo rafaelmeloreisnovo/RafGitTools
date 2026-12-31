@@ -1,0 +1,92 @@
+{
+  "schema": "rfgittools.mobile-execution-middleware.v1",
+  "version": "1.0.0",
+  "claim_allowed": false,
+  "purpose": "Route a reproducible job from RafGitTools to a mobile Termux executor, collect bounded measurements, and return append-only evidence to Drive without moving source files.",
+  "roles": {
+    "rafgittools": "job authoring, queue, validation, reconciliation and receipt verification",
+    "termux_executor": "local execution, benchmark collection and artifact sealing",
+    "github": "versioned source, manifest and code authority",
+    "google_drive": "append-only result and reconstruction sink",
+    "chatgpt": "job interpretation, route selection and result reading; never execution authority",
+    "vectra": "optional guest/runtime consumer; its output remains a separate evidence scope"
+  },
+  "job_identity": {
+    "job_id": "required: stable UUID or content-addressed ID",
+    "parent_job_id": "nullable",
+    "predecessor_receipt": "required: ref or TOKEN_VAZIO",
+    "created_at": "required: RFC3339",
+    "source_commit": "required: exact SHA or TOKEN_VAZIO",
+    "source_refs": ["required: repository/ref/path objects"],
+    "privacy_class": "PUBLIC|INTERNAL|CONFIDENTIAL|RESTRICTED|TOKEN_VAZIO"
+  },
+  "directory_layout": {
+    "root": "RFGT_JOBS/<job_id>/",
+    "required": [
+      "job.json",
+      "queue/01_fetch.json",
+      "queue/02_prepare.json",
+      "queue/03_execute.json",
+      "queue/04_measure.json",
+      "queue/05_seal.json",
+      "queue/06_return.json",
+      "input/",
+      "source_refs/",
+      "profiles/",
+      "work/",
+      "metrics/",
+      "logs/",
+      "artifacts/",
+      "receipts/",
+      "results/"
+    ],
+    "immutability": "input/source_refs/job.json are read-only after anchor receipt; outputs are append-only successors"
+  },
+  "pipeline": [
+    {"id":"FETCH","input":"GitHub source/ref or Drive reference","output":"source_refs/manifest.json","gate":"identity and permission"},
+    {"id":"PREPARE","input":"manifest and selected profile","output":"work/prepared.manifest.json","gate":"ABI, architecture, dependency and privacy"},
+    {"id":"EXECUTE","input":"prepared manifest","output":"logs/stdout.log,logs/stderr.log","gate":"bounded command, timeout, rollback"},
+    {"id":"MEASURE","input":"process and device","output":"metrics/device.json,metrics/benchmark.json","gate":"measured values only"},
+    {"id":"SEAL","input":"all outputs","output":"receipts/receipt.json,receipts/hash-chain.json","gate":"hash, predecessor and completeness"},
+    {"id":"RETURN","input":"sealed result set","output":"results/drive-return.manifest.json","gate":"append-only upload and readback"}
+  ],
+  "profiles": {
+    "ARM32": {"abi":"armeabi-v7a","required_fields":["uname","getprop","cpuinfo","memory","storage","compiler","elapsed_ns","exit_code"]},
+    "ARM64": {"abi":"arm64-v8a","required_fields":["uname","getprop","cpuinfo","memory","storage","compiler","elapsed_ns","exit_code"]},
+    "AUTO": {"abi":"observed_at_runtime","selection":"device evidence only; never infer from model name"}
+  },
+  "measurement_contract": {
+    "device": ["model","android_api","kernel","abi","cpu_count","ram_total","ram_available","storage_free","termux_version","package_version"],
+    "execution": ["command_id","argv_hash","start_at","end_at","elapsed_ns","exit_code","signal","timeout","stdout_sha256","stderr_sha256"],
+    "benchmark": ["name","iteration","warmup","input_ref","bytes_in","bytes_out","elapsed_ns","throughput","peak_rss","status"],
+    "integrity": ["artifact_sha256","artifact_blake3_or_TOKEN_VAZIO","manifest_sha256","receipt_sha256","predecessor_hash"]
+  },
+  "artifacts": {
+    "required": ["job.json","metrics/device.json","metrics/benchmark.json","logs/stdout.log","logs/stderr.log","receipts/receipt.json","receipts/hash-chain.json","results/drive-return.manifest.json"],
+    "optional": ["apk/","elf/","zipraf/","vectra/","termux/","raw/"],
+    "rule": "artifact bytes are never replaced; corrections create a new artifact_id and supersedes reference"
+  },
+  "failure_states": ["TOKEN_VAZIO","BLOCKED_PERMISSION","BLOCKED_DEVICE","BLOCKED_DEPENDENCY","NOT_RUN","TIMEOUT","EXIT_NONZERO","HASH_MISMATCH","CORRUPTED_ARTIFACT","PRIVACY_BLOCKED","PASS_SCOPED"],
+  "security": {
+    "no_secrets_in_job": true,
+    "no_source_move": true,
+    "no_delete": true,
+    "no_unverified_zip_repair": true,
+    "passwords_and_keys": "references only; never recorded in logs, manifests or Drive receipts",
+    "corruption_test": "must use a disposable copy and a recorded mutation seed; original remains untouched"
+  },
+  "drive_return": {
+    "mode": "append_only_upload",
+    "destination_account": "explicit link/account required",
+    "destination_folder": "RFGT_RESULTS/<job_id>/",
+    "required_readback": ["file_id","path_or_name","bytes","sha256","upload_timestamp","receipt_ref"],
+    "source_move": false
+  },
+  "reconciliation": {
+    "anchor": "job_id + predecessor_receipt + manifest_sha256",
+    "incremental_rule": "reprocess only missing, changed or failed stages",
+    "idempotency_key": "job_id + stage_id + input_hash",
+    "final_states": ["RECORDED","PASS_SCOPED","FAIL","BLOCKED","SUPERSEDED"],
+    "claim_boundary": "no result becomes global, device-total or scientific claim from this contract alone"
+  }
+}
