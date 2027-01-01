@@ -194,6 +194,7 @@ fun HomeScreen(
                     githubProbeState = githubProbeState,
                     remoteReceiptState = remoteReceiptState,
                     privateProcessingPublishState = privateProcessingPublishState,
+                    onNavigateToAgentWorkspace = onNavigateToAgentWorkspace,
                     onTabSelected = viewModel::setActiveTab,
                     onLoadOrganization = viewModel::loadOrganizationRepositories,
                     onNavigateToAuth = onNavigateToAuth,
@@ -226,6 +227,7 @@ private fun SourceDashboard(
     githubProbeState: GithubConnectivityState,
     remoteReceiptState: RemoteReceiptState,
     privateProcessingPublishState: PrivateProcessingPublishState,
+    onNavigateToAgentWorkspace: () -> Unit,
     onTabSelected: (HomeViewModel.HomeTab) -> Unit,
     onLoadOrganization: (String) -> Unit,
     onNavigateToAuth: () -> Unit,
@@ -332,6 +334,9 @@ private fun SourceDashboard(
             HomeViewModel.HomeTab.LOCAL -> {
                 var localWorkspace by rememberSaveable { mutableStateOf(false) }
                 Column(Modifier.fillMaxSize()) {
+                    TextButton(onClick = onNavigateToAgentWorkspace, modifier = Modifier.fillMaxWidth()) {
+                        Text("Agent Workspace")
+                    }
                     TabRow(selectedTabIndex = if (localWorkspace) 1 else 0) {
                         Tab(selected = !localWorkspace, onClick = { localWorkspace = false },
                             text = { Text("SAF / Corpus") })
