@@ -330,13 +330,34 @@ private fun SourceDashboard(
                 }
             }
             HomeViewModel.HomeTab.LOCAL -> {
-                DriveBridgeContent(
-                    privateRepositories = if (isGithubAuthenticated) scopedRepositories.filter { it.isPrivate } else emptyList(),
-                    publishState = privateProcessingPublishState,
-                    onPublishReceipt = onPublishPrivateProcessingReceipt,
-                    onPublishManifold = onPublishManifold,
-                    onBuildPrivateGitHubIndex = onBuildPrivateGitHubIndex
-                )
+                var localWorkspace by rememberSaveable { mutableStateOf(false) }
+                Column(Modifier.fillMaxSize()) {
+                    TabRow(selectedTabIndex = if (localWorkspace) 1 else 0) {
+                        Tab(selected = !localWorkspace, onClick = { localWorkspace = false },
+                            text = { Text("SAF / Corpus") })
+                        Tab(selected = localWorkspace, onClick = { localWorkspace = true },
+                            text = { Text("Workspace local") })
+                    }
+                    Box(Modifier.weight(1f)) {
+                        if (localWorkspace) {
+                            LocalRepositoryList(
+                                repositories = localRepositories,
+                                githubRepositories = if (isGithubAuthenticated) scopedRepositories else emptyList(),
+                                githubProfile = if (isGithubAuthenticated) githubProfile else null,
+                                listingComplete = isGithubAuthenticated && remoteListingComplete,
+                                onRepositoryClick = onLocalRepositoryClick
+                            )
+                        } else {
+                            DriveBridgeContent(
+                                privateRepositories = if (isGithubAuthenticated) scopedRepositories.filter { it.isPrivate } else emptyList(),
+                                publishState = privateProcessingPublishState,
+                                onPublishReceipt = onPublishPrivateProcessingReceipt,
+                                onPublishManifold = onPublishManifold,
+                                onBuildPrivateGitHubIndex = onBuildPrivateGitHubIndex
+                            )
+                        }
+                    }
+                }
             }
             HomeViewModel.HomeTab.DRIVE -> {
                 // Keep cloud folder listing scrollable on small Motorola screens.
