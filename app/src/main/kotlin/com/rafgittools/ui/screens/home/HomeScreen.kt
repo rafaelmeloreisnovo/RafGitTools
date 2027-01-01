@@ -286,11 +286,20 @@ private fun SourceDashboard(
                 }
             )
         }
-        TabRow(selectedTabIndex = if (activeTab == HomeViewModel.HomeTab.LOCAL) 1 else activeTab.ordinal) {
+        TabRow(selectedTabIndex = when (activeTab) {
+            HomeViewModel.HomeTab.REMOTE -> 0
+            HomeViewModel.HomeTab.LOCAL -> 1
+            HomeViewModel.HomeTab.DRIVE -> 2
+        }) {
             Tab(
                 selected = activeTab == HomeViewModel.HomeTab.REMOTE,
                 onClick = { onTabSelected(HomeViewModel.HomeTab.REMOTE) },
                 text = { Text("GitHub (${scopedRepositories.size})", maxLines = 1) }
+            )
+            Tab(
+                selected = activeTab == HomeViewModel.HomeTab.LOCAL,
+                onClick = { onTabSelected(HomeViewModel.HomeTab.LOCAL) },
+                text = { Text("SAF / Arquivos", maxLines = 1) }
             )
             Tab(
                 selected = activeTab == HomeViewModel.HomeTab.DRIVE,
@@ -318,7 +327,16 @@ private fun SourceDashboard(
                     GithubDisconnectedContent(onNavigateToAuth)
                 }
             }
-            HomeViewModel.HomeTab.DRIVE, HomeViewModel.HomeTab.LOCAL -> {
+            HomeViewModel.HomeTab.LOCAL -> {
+                DriveBridgeContent(
+                    privateRepositories = if (isGithubAuthenticated) scopedRepositories.filter { it.isPrivate } else emptyList(),
+                    publishState = privateProcessingPublishState,
+                    onPublishReceipt = onPublishPrivateProcessingReceipt,
+                    onPublishManifold = onPublishManifold,
+                    onBuildPrivateGitHubIndex = onBuildPrivateGitHubIndex
+                )
+            }
+            HomeViewModel.HomeTab.DRIVE -> {
                 // Keep cloud folder listing scrollable on small Motorola screens.
                 // Cloud Drive REST is primary. The legacy SAF scanner remains separate.
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
