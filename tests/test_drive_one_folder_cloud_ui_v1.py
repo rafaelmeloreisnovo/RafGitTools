@@ -25,7 +25,10 @@ class DriveOneFolderCloudUiTests(unittest.TestCase):
     def test_active_navigation_is_remote_cloud_not_local_picker(self):
         home = HOME.read_text(encoding="utf-8")
         setup = SETUP.read_text(encoding="utf-8")
-        self.assertIn("HomeViewModel.HomeTab.DRIVE, HomeViewModel.HomeTab.LOCAL ->", home)
+        self.assertIn("HomeViewModel.HomeTab.DRIVE ->", home)
+        self.assertIn("HomeViewModel.HomeTab.LOCAL ->", home)
+        self.assertIn("scopedRepositories.filter { it.isPrivate }", home)
+        self.assertNotIn("HomeViewModel.HomeTab.DRIVE, HomeViewModel.HomeTab.LOCAL ->", home)
         self.assertIn("GoogleDriveCloudCard()", home)
         self.assertIn("GoogleDriveCloudCard()", setup)
         self.assertNotIn("DriveFirstRunIndexCard()", home.split("private fun DriveBridgeContent", 1)[0])
