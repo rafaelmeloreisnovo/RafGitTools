@@ -37,6 +37,17 @@ class DriveOneFolderCloudUiTests(unittest.TestCase):
                       UI.read_text(encoding="utf-8"))
         self.assertNotIn("showLocalFallback", home[:home.index("private suspend fun stageDriveDocument")])
 
+    def test_home_recovers_both_storage_workbenches(self):
+        home = HOME.read_text(encoding="utf-8")
+        dashboard = home.split("private fun SourceDashboard(", 1)[1].split("private fun GithubDisconnectedContent(", 1)[0]
+        local = dashboard.split("HomeViewModel.HomeTab.LOCAL -> {", 1)[1].split("HomeViewModel.HomeTab.DRIVE -> {", 1)[0]
+        self.assertIn("LocalRepositoryList(", local)
+        self.assertIn("DriveBridgeContent(", local)
+        self.assertIn("onRepositoryClick = onLocalRepositoryClick", local)
+        self.assertIn("scopedRepositories.filter { it.isPrivate }", local)
+        self.assertIn("githubLoading", dashboard)
+        self.assertIn("githubError", dashboard)
+
     def test_scoped_workflow_covers_direct_picker_changes(self):
         flow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("DriveFirstRunIndexCard.kt", flow)
