@@ -179,15 +179,10 @@ fun HomeScreen(
                 .padding(padding)
         ) {
             when (val state = uiState) {
-                HomeUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                is HomeUiState.Error -> ErrorContent(
-                    message = state.message,
-                    onRetry = viewModel::refresh,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-                HomeUiState.NotAuthenticated,
-                HomeUiState.Empty,
-                HomeUiState.Success -> SourceDashboard(
+                else -> SourceDashboard(
+                    githubLoading = state == HomeUiState.Loading,
+                    githubError = (state as? HomeUiState.Error)?.message,
+                    onRetryGithub = viewModel::refresh,
                     activeTab = activeTab,
                     isGithubAuthenticated = isAuthenticated,
                     remoteRepositories = remoteRepositories,
@@ -217,6 +212,9 @@ fun HomeScreen(
 
 @Composable
 private fun SourceDashboard(
+    githubLoading: Boolean,
+    githubError: String?,
+    onRetryGithub: () -> Unit,
     activeTab: HomeViewModel.HomeTab,
     isGithubAuthenticated: Boolean,
     remoteRepositories: List<GithubRepository>,
@@ -310,7 +308,11 @@ private fun SourceDashboard(
 
         when (activeTab) {
             HomeViewModel.HomeTab.REMOTE -> {
-                if (isGithubAuthenticated) {
+                if (githubLoading) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                } else if (githubError != null) {
+                    ErrorContent(message = githubError, onRetry = onRetryGithub)
+                } else if (isGithubAuthenticated) {
                     RepositoryList(
                         repositories = scopedRepositories,
                         githubProbeState = githubProbeState,
