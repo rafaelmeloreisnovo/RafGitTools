@@ -207,7 +207,11 @@ fun GoogleDriveCloudCard() {
                     if (item.folder) {
                         OutlinedButton(
                             onClick = {
-                                folders.add(GoogleDriveCloudRepository.Selection(item.id, item.name))
+                                folders.add(
+                                    GoogleDriveCloudRepository.Selection(
+                                        item.id, item.name, item.canAddChildren
+                                    )
+                                )
                                 load(item.id)
                             },
                             enabled = !busy,
@@ -243,11 +247,21 @@ fun GoogleDriveCloudCard() {
                         "nomes e caminhos podem conter dados pessoais. Confira as permissões da pasta.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                Text(
+                    when (current.canAddChildren) {
+                        true -> "Permissão de gravação confirmada pelo Google Drive para esta pasta."
+                        false -> "Esta pasta abre para leitura, mas o Google informa que sua conta não pode criar itens nela. Escolha uma pasta gravável."
+                        null -> "O Google não confirmou a permissão de criar itens nesta pasta. Atualize a pasta ou escolha outra; a gravação ficará bloqueada até haver confirmação."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (current.canAddChildren == true) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Checkbox(
                         checked = publicationAuthorized,
                         onCheckedChange = { publicationAuthorized = it },
-                        enabled = !busy && current.id != "root"
+                        enabled = !busy && current.id != "root" && current.canAddChildren == true
                     )
                     Text(
                         "Autorizo criar um índice de metadados nesta pasta remota específica.",
@@ -256,13 +270,15 @@ fun GoogleDriveCloudCard() {
                 }
                 Button(
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !busy && publicationAuthorized && current.id != "root",
+                    enabled = !busy && publicationAuthorized && current.id != "root" &&
+                        current.canAddChildren == true,
                     onClick = {
                         val token = accessToken
                         // One folder is selected by navigation; source and destination
                         // are deliberately the SAME Google Drive folder.
                         val selectedFolder = current
-                        if (!token.isNullOrBlank() && publicationAuthorized && selectedFolder.id != "root") {
+                        if (!token.isNullOrBlank() && publicationAuthorized &&
+                            selectedFolder.id != "root" && selectedFolder.canAddChildren == true) {
                             publicationAuthorized = false
                             busy = true
                             status = "DRIVE_CLOUD_INDEXING_SELECTED_FOLDER"
@@ -295,7 +311,28 @@ fun GoogleDriveCloudCard() {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Text(status, style = MaterialTheme.typography.labelSmall)
+            Text(
+                googleDriveStatusMessage(status),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (status.startsWith("BLOCKED")) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text("Diagnóstico: $status", style = MaterialTheme.typography.labelSmall)
         }
     }
+}
+
+private fun googleDriveStatusMessage(status: String): String = when (status) {
+    "GOOGLE_DRIVE_NOT_CONNECTED" -> "Conecte sua conta Google para listar as pastas do Drive."
+    "BLOCKED_DRIVE_AUTH_REQUIRED" -> "A sessão Google não está autorizada. Conecte ou reconecte sua conta."
+    "BLOCKED_DRIVE_AUTH_TOKEN_VAZIO" -> "O Google não forneceu um token de acesso. Nenhuma listagem ou gravação foi feita."
+    "BLOCKED_DRIVE_TOKEN_EXPIRED_RECONNECT" -> "A autorização expirou. Reconecte a conta Google e tente novamente."
+    "BLOCKED_DRIVE_DESTINATION_NOT_WRITABLE" -> "A pasta selecionada não tem permissão de criação confirmada. Escolha uma pasta gravável."
+    "BLOCKED_DRIVE_HTTP_403" -> "O Google recusou a solicitação. Confira o acesso da conta à pasta e a configuração/escopo OAuth do aplicativo; abrir a pasta não garante permissão para gravar."
+    "BLOCKED_GOOGLE_DRIVE_AUTH_OR_CLOUD_CONFIGURATION" -> "A autorização falhou. Verifique Drive API, cliente OAuth Android, pacote e SHA-1 da variante instalada e a lista de contas de teste."
+    else -> if (status.startsWith("BLOCKED_DRIVE")) {
+        "O Google Drive bloqueou esta etapa. Confira o diagnóstico técnico abaixo; os arquivos de origem não são alterados."
+    } else if (status.startsWith("DRIVE_") || status.startsWith("GOOGLE_DRIVE_")) {
+        "Estado do Google Drive: $status"
+    } else status
 }
