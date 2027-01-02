@@ -58,6 +58,20 @@ export function runState(run,jobs) {
   // Generic steps are not sufficient to attribute a test or scientific result.
   return run.conclusion==='success'?'RUN_SUCCESS_STEPS_OBSERVED':run.conclusion==='failure'?'RUN_FAILURE_STEPS_OBSERVED_REVIEW_CAUSE':'RUN_OTHER_STEPS_OBSERVED';
 }
+// A provider observation can be associated with a target only after its actual
+// event and immutable head are checked. Retain stale/foreign observations as
+// diagnostic evidence rather than manufacturing an exact-head green result.
+export function bindRunObservation(branch,ref,run,jobs) {
+  const observation={branch,ref,observed_head_sha:run.head_sha??null,
+    event:run.event??null,run_id:run.id,name:run.name,conclusion:run.conclusion,
+    observed_state:'TOKEN_VAZIO_RUN_IDENTITY',claim_allowed:false};
+  if(!validSha(run.head_sha)||!Number.isSafeInteger(run.id)||run.id<=0)return observation;
+  if(run.head_sha!==ref)return {...observation,observed_state:'STALE_OR_FOREIGN_HEAD'};
+  if(run.event!=='push')return {...observation,observed_state:'NON_PUSH_OR_UNKNOWN_EVENT'};
+  if(Array.isArray(jobs)&&jobs.some(j=>j?.head_sha!==ref||j?.run_id!==run.id))
+    return {...observation,observed_state:'TOKEN_VAZIO_JOB_IDENTITY'};
+  return {...observation,observed_state:runState(run,jobs)};
+}
 export function priority(a,b){
   // Reuse Mapa lexicographic urgency; weights not calibrated across evidence cohorts.
   const cmp=(x,y)=>x===y?0:x<y?-1:1;
@@ -72,7 +86,7 @@ export function build(repo,refs,evidence){
   const trees={};for(const k of ['lab','integration','release','main'])trees[k]=readTree(repo,refs[k]);
   const matrix=edges.map(e=>reconcile(trees[e[0]].files,trees[e[1]].files,e));
   if(Object.keys(evidence.runs).some(b=>!Object.hasOwn(refs,b)))throw Error('RUN_BRANCH_NOT_BOUND');
-  const ci=Object.entries(evidence.runs).flatMap(([branch,runs])=>runs.map(run=>({branch,ref:refs[branch],event:'push',run_id:run.id,name:run.name,conclusion:run.conclusion,observed_state:runState(run,evidence.jobs[run.id]),claim_allowed:false})));
+  const ci=Object.entries(evidence.runs).flatMap(([branch,runs])=>runs.map(run=>bindRunObservation(branch,refs[branch],run,evidence.jobs[run.id])));
   return {schema:'rafaelia.branch-quality-feedback.adapter-candidate.v1',source_refs:refs,
     trees:Object.fromEntries(Object.entries(trees).map(([k,v])=>[k,{tree:v.tree,paths:Object.keys(v.files).length,listing_sha256:v.listing_sha256}])),
     matrix:matrix.map(m=>({...m,rows:m.rows.sort(priority)})),ci,

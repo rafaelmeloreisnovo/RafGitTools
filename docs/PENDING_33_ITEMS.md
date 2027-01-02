@@ -1,3 +1,5 @@
+> **S4 — 2027-01-02 | exact-head reconciliation candidate / HOLD:** [Roadmap, code, interoperabilidade e gates](audit/RAFGITTOOLS_ROADMAP_CODE_GATE_20270102.md) · observed main 1328f6edf86f59699251a412c40dbc5e567ebb77 · [START 53230668354](https://github.com/rafaelmeloreisnovo/RafGitTools/actions/runs/53230668354) (10 success / 13 skipped; separate Dependabot failure 53230852400). 33/33 source claim is the historical 2026-08-14 checkpoint. All 33 IDs retained, including OAuth configuration, SSH transport vs agent and UI/device limits; do not add 33 to 288. claim_allowed=false; release_allowed=false. All content below is the preserved predecessor snapshot.
+
 # PENDING 33 ITEMS — Baseline revisado + status 2026-08-14
 
 ## Origem dos "33 lugares"

@@ -1,0 +1,83 @@
+{
+  "schema": "rafgittools.context_reconstruction_seed.v1",
+  "seed_id": "MU-RAFGITTOOLS-ROADMAP-S4",
+  "parent_seed_id": "MU-RAFGITTOOLS-ROADMAP-S3",
+  "created_at": "2027-01-02T04:11:57+00:00",
+  "intent": "Bounded roadmap and interop reconciliation; reproduce and correct evidence false-attribution gates.",
+  "repo": "rafaelmeloreisnovo/RafGitTools",
+  "ref": "1328f6edf86f59699251a412c40dbc5e567ebb77",
+  "route_id": "NEXT_BEST_GATE",
+  "current_state_ref": {
+    "kind": "github_path",
+    "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/1328f6edf86f59699251a412c40dbc5e567ebb77/docs/RAFGITTOOLS_CURRENT_STATE.md"
+  },
+  "source_refs": [
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/1328f6edf86f59699251a412c40dbc5e567ebb77/AGENTS.md"
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/1328f6edf86f59699251a412c40dbc5e567ebb77/docs/ROADMAP.md"
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/1328f6edf86f59699251a412c40dbc5e567ebb77/.github/workflows/START.yml"
+    }
+  ],
+  "authority": "RafGitTools producer, Mapa contract blob 20b2a9fb3ef251726fcaffca5a73059f6bc91f4a; candidate branch only.",
+  "execution_target": "Existing START + Middlefield scoped workflow; local source-bound synthetic tests without Android SDK or provider mutations.",
+  "evidence_refs": [
+    {
+      "kind": "commit",
+      "locator": "1328f6edf86f59699251a412c40dbc5e567ebb77"
+    },
+    {
+      "kind": "other",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/actions/runs/53230668354",
+      "note": "10 success/13 skipped jobs; dev build/unit/lint/instrumentation compilation only"
+    },
+    {
+      "kind": "artifact",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/actions/runs/53230668354/artifacts/18438611887",
+      "note": "provider archive digest e132d2df62a75f26688f8e81df3e681f865f3a25b9bd8283c789e2a9411ffbd5; APK byte hash not read"
+    },
+    {
+      "kind": "other",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/actions/runs/53230852400",
+      "note": "Dependabot fail, cause open"
+    },
+    {
+      "kind": "other",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/pull/876",
+      "note": "START 53062292874 fails Android post-APK and final receipt; scoped APK success"
+    },
+    {
+      "kind": "other",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/pull/877",
+      "note": "START 53230504342 fails topology allowlist and receipt; conflicting draft"
+    },
+    {
+      "kind": "receipt",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/56ca838b58ddb0cfbfcb8b51851405c8f7747ca6/receipts/MU-RAFGITTOOLS-ROADMAP-S3.json",
+      "note": "Predecessor Git blob 57c5f32d9a7c9af96f3af4788ff0650f37a07c64"
+    },
+    {
+      "kind": "receipt",
+      "locator": "receipts/MU-RAFGITTOOLS-ROADMAP-S4.evidence.json",
+      "sha256": "18bd957facf0e7de407b948679a3002531fd374e06f1f711d89d68f5cf2315d2",
+      "note": "Bounded source hashes, candidate file hashes, classifications and local test outcomes; readback pending."
+    }
+  ],
+  "gaps": [
+    "P0 branch readback protected=false; protection API 403; enforcement negative receipt absent",
+    "P0 Home LOCAL/SAF #876 red/device flows",
+    "P0 queue crash replay and SAF receipt overwrite static risks",
+    "P0 mobile middleware/observation contract-only; producer-consumer receipts absent",
+    "P1 dependency failure cause and provider/auth fixtures",
+    "P1 individual Android reports, hardware, APK byte hash/device",
+    "P2 remaining historic rows and release"
+  ],
+  "next": "Branch-only HOLD; explicit enforcement decision precedes draft PR/merge. Existing START and Middlefield exact-head testing after safe admission; correct #876 and run P0 durability/ref/authority falsifiers.",
+  "claim_allowed": false
+}

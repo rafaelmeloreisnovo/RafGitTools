@@ -1,3 +1,5 @@
+> **S4 — 2027-01-02 | exact-head reconciliation candidate / HOLD:** [Roadmap, code, interoperabilidade e gates](audit/RAFGITTOOLS_ROADMAP_CODE_GATE_20270102.md) · observed main 1328f6edf86f59699251a412c40dbc5e567ebb77 · [START 53230668354](https://github.com/rafaelmeloreisnovo/RafGitTools/actions/runs/53230668354) (10 success / 13 skipped; separate Dependabot failure 53230852400). Exact main job evidence supersedes dated status for inspected domains. Two false-positive gates reproduced and corrected locally; no candidate CI or device promotion. claim_allowed=false; release_allowed=false. All content below is the preserved predecessor snapshot.
+
 # RafGitTools — Relatório de Status
 
 **Data de observação:** 2026-10-03  

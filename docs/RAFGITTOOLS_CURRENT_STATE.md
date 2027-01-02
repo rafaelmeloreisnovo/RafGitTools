@@ -1,3 +1,5 @@
+> **S4 — 2027-01-02 | exact-head reconciliation candidate / HOLD:** [Roadmap, code, interoperabilidade e gates](audit/RAFGITTOOLS_ROADMAP_CODE_GATE_20270102.md) · observed main 1328f6edf86f59699251a412c40dbc5e567ebb77 · [START 53230668354](https://github.com/rafaelmeloreisnovo/RafGitTools/actions/runs/53230668354) (10 success / 13 skipped; separate Dependabot failure 53230852400). Current source/CI observation and interop register. Candidate overlay, not mutable machine-state regeneration; #876 and #877 remain red START drafts. claim_allowed=false; release_allowed=false. All content below is the preserved predecessor snapshot.
+
 > **Latest bounded navigation overlay — 2026-10-31 (DRAFT/HOLD):** [HEAD-bound source truth](HEAD_TRUTH_ROUTER_20261031.md) observes `main@79d3cabba55fca3c3ed4eeb15126155d24289395` and candidate AGP 9.1.1/compileSdk 37. All older 'current' statements below are timestamped predecessor snapshots. Provider CI on this HEAD, build, runtime, device, provider protection and release remain evidence-gated; `claim_allowed=false`, `release_allowed=false`.
 
 # RAFGITTOOLS_CURRENT_STATE

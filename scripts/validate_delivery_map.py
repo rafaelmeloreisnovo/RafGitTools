@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import json
+import re
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,18 +22,36 @@ if data.get("release_allowed") is not False:
 if data.get("authority", {}).get("implementation") != "github:rafaelmeloreisnovo/RafGitTools":
     errors.append("implementation authority mismatch")
 
+# V1 is a historical planning map, not an execution receipt. A current CI
+# observation belongs in a separately head-bound receipt; never promote this
+# snapshot by changing a free-form state string or inserting narrative evidence.
+if not isinstance(data.get("observed_main_sha"), str) or not re.fullmatch(r"[0-9a-f]{40}", data["observed_main_sha"]) or data["observed_main_sha"] == "0" * 40:
+    errors.append("observed_main_sha must be a nonzero full Git SHA")
+try:
+    observed_at = data.get("observed_at")
+    if not isinstance(observed_at, str) or date.fromisoformat(observed_at).isoformat() != observed_at:
+        raise ValueError("date")
+except (TypeError, ValueError):
+    errors.append("observed_at must be an ISO calendar date")
+V1_PLANNING_STATES = {
+    "IMPLEMENTED_UNTESTED", "SOURCE_OBSERVED_EVIDENCE_GATED",
+    "TOKEN_VAZIO_EXPLICIT_TARGET_REQUIRED", "TOKEN_VAZIO_PENDING_PROVIDER",
+    "TOKEN_VAZIO_PHYSICAL_DEVICE_REQUIRED", "BLOCKED_BY_EVIDENCE",
+}
 gates = data.get("gates")
 if not isinstance(gates, list) or not gates:
     errors.append("gates must be a non-empty list")
+elif not all(isinstance(item, dict) for item in gates):
+    errors.append("every gate must be an object")
 else:
     ids = [item.get("id") for item in gates]
-    if any(not value for value in ids):
+    if any(not isinstance(value, str) or not value for value in ids):
         errors.append("every gate requires an id")
-    if len(ids) != len(set(ids)):
+    elif len(ids) != len(set(ids)):
         errors.append("gate ids must be unique")
     for item in gates:
-        if not item.get("state"):
-            errors.append(f"{item.get('id')}: state required")
+        if not isinstance(item.get("state"), str) or item["state"] not in V1_PLANNING_STATES:
+            errors.append(f"{item.get('id')}: unsupported V1 planning state; use a separate exact-head receipt")
         if "TOKEN_VAZIO" in str(item.get("state")) and not item.get("next"):
             errors.append(f"{item.get('id')}: TOKEN_VAZIO requires next")
 

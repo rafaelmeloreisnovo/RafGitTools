@@ -1,0 +1,772 @@
+{
+  "parent_ref": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/56ca838b58ddb0cfbfcb8b51851405c8f7747ca6/receipts/MU-RAFGITTOOLS-ROADMAP-S3.json",
+  "parent_git_blob": "57c5f32d9a7c9af96f3af4788ff0650f37a07c64",
+  "release_allowed": false,
+  "ALL_DONE": false,
+  "state": "SOURCE_RECONCILED_BOUNDED_AND_LOCAL_GATES_TESTED_CANDIDATE_HOLD",
+  "source_tree": "aaae69232974388fddc5f9a2e53b35da5ae6b2a1",
+  "tree_entries_returned": 3000,
+  "tree_truncated": false,
+  "retrieved_source_hashes": {
+    "README.md": {
+      "git_blob": "c3f03f67523c1cd2cff60edacc792ec5d1ea01e5",
+      "sha256": "50bc17669d3978c1b04fc441b98111fcb2b7b90a9088a4038ca16ef7b23d3f23"
+    },
+    "settings.gradle": {
+      "git_blob": "14d33b49b2f5e5ead33c8ae3ba171671ab5d3da3",
+      "sha256": "106e7e1ef7450db8e3854029e4226fcea3a7bc4dc423b869af0b6d8ba85c6a33"
+    },
+    "AGENTS.md": {
+      "git_blob": "01cb3ed2383f14c0c295537b4e5993b0e6e26d97",
+      "sha256": "fb9f751bdfd7f307d254d305a59703e9db0a356ccf415eea1e5565e5e78dfa53"
+    },
+    "LICENSE": {
+      "git_blob": "f0433f024df053a0e11a5b8eac35a9d73da99b70",
+      "sha256": "acd299f3a0e6b205098bc99079cce319e031e2be7abb92190871ca6dccef9404"
+    },
+    "build.gradle": {
+      "git_blob": "12d91aad0cc05d9482750d945381b3b91dc44aa6",
+      "sha256": "f26a3457e33850c0eb262a2c28bd2d8f432d156d3e20797e32f3a93fb2e6a9d4"
+    },
+    "configs/rafgittools-delivery-map.v1.json": {
+      "git_blob": "df1b50ca2509cf811363f11dc4773cfab9b5429c",
+      "sha256": "dc9420613331a4218f6c24a1d97b3bb6af23e53e699ca949c38dfc6883996025"
+    },
+    "configs/rfgittools-observation-envelope.v1.schema.json": {
+      "git_blob": "5a4b2277bdfea70758263629435454c611800c2b",
+      "sha256": "8108a0201c626a6079fc575e38bae27a8111b29ddf32082d20f593cfc5dac52c"
+    },
+    "configs/agent-entry-kernel.v1.json": {
+      "git_blob": "0c5c2f4cc956655ccb9732461c6cf72da72eda7d",
+      "sha256": "4b55c34db37a360db21bd7a33ce557029d98990dc037b94583793fb6ac538f46"
+    },
+    "configs/gap-closure-execution.v1.json": {
+      "git_blob": "06094c9e28139b1dc70c77e460159d44c899d64e",
+      "sha256": "f0d1edccd3bde73f6b9823d9e010c470415813fe61e2608fa955f9a0d9a664df"
+    },
+    "configs/workflow-master-index.json": {
+      "git_blob": "aa873f40c09ceb313c30c89c37791aa28009ee00",
+      "sha256": "758750ebab073f796c250ad3de5a0df25ecec2fa3f24a349f05288a26dbff9b1"
+    },
+    "configs/rfgittools-mobile-execution-middleware.v1.json": {
+      "git_blob": "ac8adaf6d2b73502c13440efff6421d1592f3148",
+      "sha256": "e3afe9eb465b23e0ea679041df09801e5f6ae3ecf4460d980a675915a4a7f792"
+    },
+    "docs/CLAIM_LANGUAGE_POLICY.md": {
+      "git_blob": "2ac6c88542776a5552295557a713bcd5c0fd8ec5",
+      "sha256": "3c2824fe7d08f067ed8f60543db77ef7d3cace2146143e5b59e34013c1341066"
+    },
+    "docs/ROADMAP.md": {
+      "git_blob": "141fc4fbf8e22553b9b905194471dfe8939fc74f",
+      "sha256": "3b65eb6701de228d645ec72191905b0b6fa5bd8ff091912dd78d2d417ff27e12"
+    },
+    "docs/COMPLIANCE.md": {
+      "git_blob": "edd1b34ce7627a6f8afa37a3840ba24608cf8482",
+      "sha256": "71b7519d55ac9fd21f7c1b0293f1eaf064ec3bb20a985a4c08f85ec4cef93591"
+    },
+    "docs/RELEASE_NOTES_NEXT.md": {
+      "git_blob": "7669fcd785dba397a4ace57b7ce87b56c85d5e8c",
+      "sha256": "f2662302dae226ab7d6aa7ace139287546f9b8752d671f74c917b0cd360afdcb"
+    },
+    "docs/PRIVACY.md": {
+      "git_blob": "c1ad1ddf7ea9252243b3534f6fced1b48144c3dd",
+      "sha256": "416e4d464de87354c2a0e04e5691f41f0932ac338ee4c03dd1e3b909abd5d10a"
+    },
+    "docs/ANDROID_STARTUP_HOTFIX_2026-08-14.md": {
+      "git_blob": "9f1e318f613269eb754e803efe3f412e918c5255",
+      "sha256": "0936c0e2600b4ffd8a0efae80d4dcdc1ee26e0d48b619e44817e03d541135bc1"
+    },
+    "docs/RAFGITTOOLS_DEVELOPMENT_DELIVERY_MAP_V1.md": {
+      "git_blob": "ec432a092b3690f84db8d7cb60520f273674ee2e",
+      "sha256": "4ea847c52543cf852a56377860ddedffc8a5e7e75c3e9e03e009557bb838d5af"
+    },
+    "docs/RAFGITTOOLS_CODE_REALITY_MATRIX.md": {
+      "git_blob": "91856109f6b63b5b9e3c9522960deca151dcc202",
+      "sha256": "6b4fa6a307048e5a3aa6554ffdd6a0a71b60ef9f4db9f2508cd652e42cf1326d"
+    },
+    "docs/PENDING_33_ITEMS.md": {
+      "git_blob": "623b03e732d0e622618236ca7033953f3dc80712",
+      "sha256": "9b527d074461cee5022b827a477aa86e75b00b3d1edaf4a6905ce6bc81f74708"
+    },
+    "docs/RAFGITTOOLS_ROADMAP_TRUE.md": {
+      "git_blob": "abbad1c329c89bf626b9429e531e0d8cd92b30ec",
+      "sha256": "b8c3b847f2c213230b857e7601e7cdeb8b3b6b1ee4a0e47e97e92528bef3af73"
+    },
+    "docs/RESPONSIVE_LAYOUT_GATE_V1.md": {
+      "git_blob": "0a13d00a72380d825b8b6ea3cb115f7822689de0",
+      "sha256": "85e11acbeb49ab179dbe5009ded626816b03167a38201dcc0d25d4a4cbfdec8e"
+    },
+    "docs/RAFGITTOOLS_CURRENT_STATE.md": {
+      "git_blob": "b22853f713910a5411999dd5ecead47d78e50a34",
+      "sha256": "133921563534418b5ed5cfc6c1317a142b5ba03e6e97b205a5941a8bd2a999a5"
+    },
+    "docs/SECURITY.md": {
+      "git_blob": "529d7d9204b4f221b7f58c12f93d09d70f975cad",
+      "sha256": "bd17ec98620cfcec953c7b5508a7b0b8a389ebc7c91c87e30f82e5603a0cae74"
+    },
+    "docs/STATUS_REPORT.md": {
+      "git_blob": "449245658bcc0108f8271266510036fc2efcff7c",
+      "sha256": "7be4cd198a44f3b0ef401fd138832a012f1567bb4d6e179e27856122f9824820"
+    },
+    "docs/FEATURE_MATRIX.md": {
+      "git_blob": "665bcb679744519c4765a767dff9f2589665921b",
+      "sha256": "7f3880d22a9e6bef297b71c8ce00e22e157c12efb2965c87d3024b1a5b4d307f"
+    },
+    "docs/COMPLETION_REPORT.md": {
+      "git_blob": "3ff466f0f8ae15f410a2ea1e900e49b2b7480a88",
+      "sha256": "e7eddc830ff75a2b7bf04f33f80bb432f22f48bc90f5b3caeb9059ff456f64fe"
+    },
+    "docs/INDEX.md": {
+      "git_blob": "b4eb9f3adf9d8205267fe402d4dc31d35062a939",
+      "sha256": "a2c78cdfca7bee670e7635b1efebb32d7bb744b07c482a2d8e35f521935debbc"
+    },
+    "docs/CODE_TO_DOC_MAP.md": {
+      "git_blob": "0f4e2aef7435c46035c0ef864e5b95325d3f517e",
+      "sha256": "03f7a3514b7d224fd950669868fce8cb7030de6c2528884e6a58ec3df79033b1"
+    },
+    "app/build.gradle": {
+      "git_blob": "d7be936522c48de0cc672f56f28b06125fd06f42",
+      "sha256": "655b13cc18b54433aa29171acb756070fc8ec2cb2fead26098ee02326a7e3bec"
+    },
+    "contracts/drive-github-staging-receipt-v1.schema.json": {
+      "git_blob": "6ab947a34d9dac3ed417cccadfa05f1bf78e46a7",
+      "sha256": "2b0e091e1709a74b18618effb6ee319fd65a8ded7c4065f9a1dadc36dc03bd9f"
+    },
+    "tests/test_browser_wire_bounds.py": {
+      "git_blob": "48a07495dc368c5beffb9fd78db3cdbfee91c88a",
+      "sha256": "60a8885b0255509527e3ca56e4a3e9e4c5b26e67bd756f6f4e964bff02369a75"
+    },
+    "tests/test_observation_pr_receipt_v1.py": {
+      "git_blob": "d74f1c126ef6e3482f113cdd7e17b45d25becaee",
+      "sha256": "4ce9e762aa731f99f929409ba201f67bef26d838f45a5c315f926facc92d821b"
+    },
+    "tests/test_org_private_selector_source_v1.py": {
+      "git_blob": "67103e07ab786d0eac5b4be2a6df41037af0b6dc",
+      "sha256": "4777c694528f02b6c76f819467bbb6ef3aaacce69d455785831f77b9764faa08"
+    },
+    "tests/test_validate_documentation_claim_boundary.py": {
+      "git_blob": "cede6f1cc0d583850155c7e6fb73f4ea50608141",
+      "sha256": "d69b8d1dbd0b1afbc955a3c93ce6f4182dd75528110d4dd250daea48c93d99ce"
+    },
+    "tests/test_drive_one_folder_cloud_ui_v1.py": {
+      "git_blob": "855a6301234704a9adc1bf5453a3824cac495375",
+      "sha256": "31fe656a3f77b50c493eb3ec6e39987d2cc052329d55eb28a48ee0d0fca32438"
+    },
+    "tests/test_validate_delivery_map.py": {
+      "git_blob": "bd4fcfd2639174276cab8427cf67a027fc66d8f3",
+      "sha256": "12e5aebabde493fdb94336f650fefa2dc987632bb45f9ea318f7fb7aa33af1e6"
+    },
+    "scripts/validate_documentation_claim_boundary.py": {
+      "git_blob": "efddd5a6936a23c54a89a38391b5a3c2746df7ef",
+      "sha256": "17ff219b2ca1aed14f2062982605e40721111454044b3bcfb45f657e33f80a74"
+    },
+    "scripts/validate_delivery_map.py": {
+      "git_blob": "08217bd36d1234f3b05e21edcec97125b643bd53",
+      "sha256": "21f7782c61545cd5bc218f15df0f034c0331a3d9b6a814e99e8fd50548916919"
+    },
+    "scripts/validate_observation_pr_receipt_v1.py": {
+      "git_blob": "10210b792558435eabcf34edd25573fd94887c43",
+      "sha256": "529b799fe21dc20e252cf4ab2fd108d9cb550b1708d6380454a96d69bd02b634"
+    },
+    "docs/architecture/RAFGITTOOLS_DRIVE_GITHUB_DELIVERY_ARCHITECTURE_V1.md": {
+      "git_blob": "ca4bed64940aa7793f044371942eb83581206a67",
+      "sha256": "1ecbe7c5281fd4cabde3033a4f6103912bbcb18652aab653554d34002a0b012c"
+    },
+    "docs/federation/RFGT_MOBILE_EXECUTION_MIDDLEWARE_V1.md": {
+      "git_blob": "1626fffe044021121105c38ffe27eb7653da9586",
+      "sha256": "d529b65cddd23f22367fd4eae968c55e8bc9fd505c0444602852844db62dfb02"
+    },
+    "docs/federation/RFGT_EXTENSIBLE_OBSERVATION_OUTCOME_CONTRACT_V1.md": {
+      "git_blob": "a26cd56ce886a4463ec4715725528c528d5c7e11",
+      "sha256": "30e62df11b09a873b0e7b1d5252325545e8087f7e9bfef6a0999a4ffc834a7b6"
+    },
+    "app/src/test/kotlin/com/rafgittools/bridge/SafDirectoryIntakeGateTest.kt": {
+      "git_blob": "01238caeb159d6345331e76080b4323509f3f090",
+      "sha256": "ee20a9263134153bbef76f587ca198e6355544e07a169bb07e3bcc925e03fe9b"
+    },
+    "app/src/test/kotlin/com/rafgittools/bridge/DriveStagingGateTest.kt": {
+      "git_blob": "1cd4ac790f71dc1d8cc385026d2f1857e5d49d7a",
+      "sha256": "37a034d0072fbbefa6dcef17d4c739ffd29037cb6d234d7e9e3d2769fee45059"
+    },
+    "app/src/test/kotlin/com/rafgittools/ui/screens/home/HomeAuthHydrationTest.kt": {
+      "git_blob": "1d56d465a103424d253edd21cfc5d757f7231e53",
+      "sha256": "54aec7b428896f386a238d38f2ecf2c5fed3989b24d567c5e5df32c60a62b938"
+    },
+    "app/src/main/kotlin/com/rafgittools/RafBenchmarkActivity.kt": {
+      "git_blob": "f600eb1baa65dc99d0c6360a9387a6c1f5f6932e",
+      "sha256": "8c8b12506d6d2b64b01bc58eb1ba4bc2ec083e762e4cf0bc73fb793806ed5070"
+    },
+    "app/src/main/kotlin/com/rafgittools/security/GpgKeyManager.kt": {
+      "git_blob": "4ce4eaf5b424395c184b42aaeaa5de40f12d8e72",
+      "sha256": "249ae135f95a2647e8f5c01bb3aa20d52334c17b3c12a3ddb74c9f7b37d842a4"
+    },
+    "app/src/main/kotlin/com/rafgittools/platform/MultiPlatformManager.kt": {
+      "git_blob": "6566a5b271f3c82046f6372e96f6d30605a60d44",
+      "sha256": "6a92220d5887b9121ab1b972301361d92a9890783a7566e951f2a1f15bf5ccfd"
+    },
+    "app/src/main/kotlin/com/rafgittools/execution/ExecutionGateContractV1.kt": {
+      "git_blob": "8325feaa82f6b90393b219f798c2ffc13d4ccf01",
+      "sha256": "4ea62c5e1da75f8938152448bf955ead51437cf3adefa2ff0c5279ba5c2f45ef"
+    },
+    "app/src/main/kotlin/com/rafgittools/worktree/WorktreeManager.kt": {
+      "git_blob": "c3ffaadd641b8001d9a257b6f1c79f6c1d6c0e46",
+      "sha256": "b3f781ee06122b4ae242a44ce39058dc7657748ed1669fcceb2fe085f897e253"
+    },
+    "app/src/main/kotlin/com/rafgittools/bisect/BisectManager.kt": {
+      "git_blob": "1c4d9eb268b9e156bffb52af12ffadb7cbfa6446",
+      "sha256": "f9e82e0d29bcf547c25ecb6049a215358ea046eec5dc6a94fc258c5c901cec25"
+    },
+    "app/src/main/kotlin/com/rafgittools/terminal/TerminalEmulator.kt": {
+      "git_blob": "41ef72a957dcc9ec889e6ae7224ced6622a54575",
+      "sha256": "086da36e1210485efe8985fcea6fb172cbc5ef6307e9906464d15a42df8dbc82"
+    },
+    "app/src/main/kotlin/com/rafgittools/terminal/AnsiOutputProcessor.kt": {
+      "git_blob": "eb2b5c3bcc8d2935181917c4f6f8f34e610e12b5",
+      "sha256": "d98292d6ac58fa15d7809f58b9a730ead9d7eb8412e13e326c34f323b8a8b470"
+    },
+    "app/src/main/kotlin/com/rafgittools/bridge/SafDirectoryIntakeGate.kt": {
+      "git_blob": "e29f0783abcfb59161ea2015006e7686a6a0f00c",
+      "sha256": "a283b9fa9dbaa73dab172fad0d032a1b2c25e2b6f1a97cf6765c14fb52cbccae"
+    },
+    "app/src/main/kotlin/com/rafgittools/bridge/DriveStagingGate.kt": {
+      "git_blob": "c909abfbbcab82f7660a20c2286027f3874b3e21",
+      "sha256": "51516337a09e55a9f15665048b41b1c95aa293c9f00de6c2406aa82c9e69e206"
+    },
+    "app/src/main/kotlin/com/rafgittools/offline/OfflineQueue.kt": {
+      "git_blob": "001ec6e2251de0b257d90b1baf86122c0ffb1fb5",
+      "sha256": "032b2bbccb39e8b69f053d82fb636966ea7782d3edb035bc3412988e9c4c2200"
+    },
+    "app/src/main/kotlin/com/rafgittools/offline/RoomOfflineQueueStorage.kt": {
+      "git_blob": "959963b04a9eed7a7c75dd0f659bf5b67f380193",
+      "sha256": "584a1ac12020df56624a77946deb27bda4cb60d921f13dd268127f8ac8bfdcba"
+    },
+    "app/src/main/kotlin/com/rafgittools/offline/AtomicFileQueueStorage.kt": {
+      "git_blob": "a18877b4bbb501240bd1a5c6adcecb892322eb03",
+      "sha256": "e4b19e2e34a288af92f451be5cdf391a22404ba18139adcd0952beef47b8826a"
+    },
+    "app/src/main/kotlin/com/rafgittools/offline/SyncOperation.kt": {
+      "git_blob": "3d61a35eb1be1f677d66cc7365544b0d7dab21c5",
+      "sha256": "182732fab7641e5aa13d5392fa5ad4b223061e5a9708bb8316b76e0bc566aa23"
+    },
+    "app/src/main/kotlin/com/rafgittools/offline/SyncWorker.kt": {
+      "git_blob": "220c09552a1da74581dba1279f905cb9594cf1a0",
+      "sha256": "c50ba21adb06b56a13b3bcfa14365a16e9335e1d24739e84f0dafb8cbf3c8e71"
+    },
+    "app/src/main/kotlin/com/rafgittools/offline/BackgroundSyncManager.kt": {
+      "git_blob": "ecea21c2028f88b2f0b7d4c94b80f6b849bd018c",
+      "sha256": "ac4523018c5c932bc616b3d9e0cab8b6e111a07ce80948c768f84106db19723a"
+    },
+    "app/src/main/kotlin/com/rafgittools/gitlfs/LfsManager.kt": {
+      "git_blob": "62e2f2dfca7b5246bb3dbed31c1dcb99ae24db75",
+      "sha256": "bcc6f81e2cede2db7707cc022ac628f026062103527d4e828a2ca63310a5392c"
+    },
+    "app/src/main/kotlin/com/rafgittools/benchmark/RafBenchmarkCore.kt": {
+      "git_blob": "1d3e5426ddede1fb0733836ff2eea0eac274b6f7",
+      "sha256": "63a17529b96ee41ac7fbbe320609845b152a466dbd267cc380c079587eb7e6c0"
+    },
+    "app/src/main/kotlin/com/rafgittools/benchmark/RuntimeCandidatePolicy.kt": {
+      "git_blob": "134d808c91c41e338195afd47ff207265ea4cb69",
+      "sha256": "1f94b85105786daf5d99b7f4ad04633d52142cdd14ef2273a2470fd6c4be0257"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/theme/Theme.kt": {
+      "git_blob": "9b359ea3d0eeb2f53aaf8a4a9bc0c12292e15069",
+      "sha256": "0eecb0492bec7bcedd54d9dd66405247796349d63f5aa36221661e470cc1ba8f"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/theme/CustomTheme.kt": {
+      "git_blob": "367721e1653dfa7fe6cec18d7fd665e916fd274f",
+      "sha256": "d085a15f71757f3ebd131b651ee98010422247b08f20bf0c5165bcd42556af0a"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/components/ResponsiveUtils.kt": {
+      "git_blob": "23f90d8c1166f9e4caaa9d55e791addbf1e8291f",
+      "sha256": "b71d8853c90793565b337eb9835e8e673ef1218e2c55f648ef2d266bb0f3767d"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/components/GithubOwnerPicker.kt": {
+      "git_blob": "65188a2b80d6b79561683168bba9f6c6590919dd",
+      "sha256": "ced9d83d418a675afbd7425c1043577b6ad8bff4cd289a2c94ae88dac739ba76"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/notifications/NotificationsViewModel.kt": {
+      "git_blob": "02c76f1a55b418e908a030f808b7d5d34d52c570",
+      "sha256": "a1089860edd4b677a084cfe267fbce2ebb7d64a541af63b4793e66250f0d1c88"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/home/HomeViewModel.kt": {
+      "git_blob": "32c922728b5bcac6ba08d05d65f9b0954066fca7",
+      "sha256": "a897b77e6c2d0dae7d1e6d4624938d4985161cc420edee1412bd63032e5aee92"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/home/HomeScreen.kt": {
+      "git_blob": "95fd80dee3a395ecec3ec498f21ced8bde1ebf94",
+      "sha256": "d49e3420f61efe1ceff69c15a4d037b407d7b1eab9e6ca63d856c23c6510b4cf"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/filebrowser/FileBrowserViewModel.kt": {
+      "git_blob": "c1e0ba34a393327832979b61edf10c09be925579",
+      "sha256": "d7d916fc8b68ae808c4db4cfb3db26de40eb45f61c52431f5dcff55cf6e41728"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/filebrowser/FileBrowserScreen.kt": {
+      "git_blob": "f6066a8664d1ab7beb5379421fd297cf7b5aba6a",
+      "sha256": "34abe0734c4e386f42a41ea33deb991ae8fa7dafed0864ea550e75bd2cb7da7a"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/setupwizard/GoogleDriveCloudCard.kt": {
+      "git_blob": "8e1988e22f33f6d34bf5c3f908501956c70988bf",
+      "sha256": "9a45ed77344e7fd62d3f993fb774f33fb614850e97c8632322279ce03f836832"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/setupwizard/SetupWizardScreen.kt": {
+      "git_blob": "d9612bf7689a68598f002520710113bb3da412eb",
+      "sha256": "a43584ff9eb7c439f9f161e60134b2a416c6fcf6d90df0bfb9c52389fcfc469b"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/setupwizard/DriveFirstRunIndexCard.kt": {
+      "git_blob": "992f05fa5dab8b47ac775342ef2bfca3e94fbac3",
+      "sha256": "ca00188cd0d511d90be70a36a82f2447bb2b1e546c7b9e0f6a9621bfbc60f0e3"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/settings/RepositoryGovernanceMutationPlan.kt": {
+      "git_blob": "07fd4f65e6ce626ee9afe5ac322d4980f80c36bb",
+      "sha256": "8632815e15940d3660cb76c50eef27b0dde72f78e1c29d0d04bd695143b75fca"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/auth/AuthScreen.kt": {
+      "git_blob": "3e509974d6a4813cf50677255cbaa242f3b51570",
+      "sha256": "cbe8029c4c58ced510478e6de694b9530c0cf78928aa50293f1ce764da8fc72c"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/auth/AuthViewModel.kt": {
+      "git_blob": "d531337438a813ee74a5c44c89c02e49dc3b0831",
+      "sha256": "bdf133e9cf53b367decd816bdb64debb16fcce798a89eab9d71dd3fae5cd4a90"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/issues/IssueDetailViewModel.kt": {
+      "git_blob": "312f092ae3989603bd6c8eaa8b62cdc4615be57d",
+      "sha256": "15db476386e2d5e7197be78dab027a7ffd25498d7e17e1fe7f16246ccf1a6128"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/issues/IssueDetailScreen.kt": {
+      "git_blob": "0c2678e970124e94db79cd454bcf2e05ae5e2d32",
+      "sha256": "031200c7fe89654aacc78a2291249562d77e48bc675e6a80862f0c5f58538f18"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/issues/IssueListViewModel.kt": {
+      "git_blob": "8bf26070070ab181ac8810e4532a39491313934f",
+      "sha256": "7d24bc4aa9d51ce50440ad968096c08a05733adf476311ff921afb78415c7cb0"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/terminal/TerminalViewModel.kt": {
+      "git_blob": "bb359b4d6d786eed9971e641af75312a6a2ab865",
+      "sha256": "ae95fb8a52ae6c2ea6aebe12182de7f402ff530995f1b4dafcff6ef2d267149f"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/terminal/TerminalScreen.kt": {
+      "git_blob": "84616074c67269f735ec17a230c17b93f2deb733",
+      "sha256": "2860ed04b457b15bfa542d0dcfcdeae91d10806d66dda7087a2c36d1593945c4"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/rafgitfs/VirtualFileViewerScreen.kt": {
+      "git_blob": "1391860c0c44cfed99d59d4f1a87b040f565b565",
+      "sha256": "5ae716ab70522c717143fbd590f8f50562034aa1d88f9dca84c670278efdb192"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/rafgitfs/VirtualFileBrowserScreen.kt": {
+      "git_blob": "4709d1420bb1ec8b7a3c87e874fe908a4f182bc6",
+      "sha256": "a0f33e389b17471966b09cb3362bbbee2119ebe59059266290874d2ee5ee6537"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/pullrequests/PullRequestDetailViewModel.kt": {
+      "git_blob": "a39acd4fc5dae356264f6517ccdacd99604ae68f",
+      "sha256": "632f7a0c4bea51026882cca985d713170069bfe46d3c831c43cb81554a095019"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/pullrequests/PullRequestListViewModel.kt": {
+      "git_blob": "6cf11dd29bb32e9191a21691af16ee41ceff1d42",
+      "sha256": "2e87bd44baa3b5233f8bb182d0aae054f90e30d0979d9c3248817b4b194ca733"
+    },
+    "app/src/main/kotlin/com/rafgittools/ui/screens/pullrequests/PullRequestDetailScreen.kt": {
+      "git_blob": "92664b0cddbc4bb1ea6bae83f1140f444f412c57",
+      "sha256": "582108921b910c79121bcc451f5f9a6decb96a78861f4cf22709c6c007d73bb3"
+    },
+    "app/src/main/kotlin/com/rafgittools/domain/model/GitFile.kt": {
+      "git_blob": "9574b616bdc43ea8e0d50a712ea45e0af9278336",
+      "sha256": "8bc0ae08890e42f50f9f38088fa136e78148c9725471c333d9a828687585168f"
+    },
+    "app/src/main/kotlin/com/rafgittools/domain/model/github/GithubModels.kt": {
+      "git_blob": "66a3bada23a90553a4557868a6c9cc271fba2dd0",
+      "sha256": "676a09b47b13aad2487f3cb86c93999dfe22a64a881a5e60ed92045e3247027e"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/network/RafNetworkGuard.kt": {
+      "git_blob": "85774afc2e24e9f764199628aa83a207ac3f8fca",
+      "sha256": "14aacb027d19db2833a02ef4a17e074f368410fd4ef954e0714da0713222c61b"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/network/RetrofitProvider.kt": {
+      "git_blob": "14b71d47545b3b30316b44260f320efc27b930d0",
+      "sha256": "4af074d78fb1a3aa15b000fa761180d2bef8b08d1d5b8199f7882707dd121df2"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/git/InteractiveStagingService.kt": {
+      "git_blob": "1e44f6d9cbf3092bd88b431c95ed007124980f7b",
+      "sha256": "bf8ef53c203ada0ef058bc1deafa4e329804e66ee08aabf5e2b9871395cb57c7"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/git/JGitService.kt": {
+      "git_blob": "bd61952b08d2c05d50badc3acba511e7483eb82d",
+      "sha256": "a047837ae77d7f9934bb44d935534f864e30357f2de5071a219ab725728dfcea"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/github/RepositoryGovernanceApiService.kt": {
+      "git_blob": "e0a696e7fcc8528e08fbc02dfd07a6784b267777",
+      "sha256": "1ddd43946b86341a789d5db0122bb36237d5a060db0d6eada7fd26c3d2f379e7"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/github/GithubOrganizationInventory.kt": {
+      "git_blob": "18abe4d4409d384bfe5db18c6585210cec9dee90",
+      "sha256": "d9097d2e4d1e9a6c99be5565dca054391342e770bdfff41d5e42cb9059311f24"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/github/GithubRepository.kt": {
+      "git_blob": "08f66b24c75ddb1f896d041c5255f3f788a5a3fb",
+      "sha256": "5b21762715ae24f88d8cf01c52e85c8251cff27181d1503b9b215bdd1c3d99e3"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/github/RepositoryGovernanceReceiptStore.kt": {
+      "git_blob": "8ef08836e58c9cd5352439f9db6cd802f352751f",
+      "sha256": "7de087796f437b19addd191a781d090eec4be9039f2787f479089c61d6e27e3c"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/github/GithubApiService.kt": {
+      "git_blob": "9001757f7107b2c007b8cdd0dcad7594d087ed49",
+      "sha256": "46d1082f6ff1200b1717d5272b25e648e7c756dae93b5e3197796f854af30a8d"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/auth/SshKeyRotationManager.kt": {
+      "git_blob": "a0949acda046f8bb2ecc57820cc037fbf6ad0b4f",
+      "sha256": "8bb3a249334c9791aa40c2388d727037f796e8b9272fccc9f8fe9543c946f192"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/auth/OAuthDeviceFlowManager.kt": {
+      "git_blob": "ba5f9e5e0e858bc9e6d8eff3b44491e99228326a",
+      "sha256": "feebbab7554ba0feaf452920595aaac5678109c9375d736750437d24e726a863"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/auth/AuthRepository.kt": {
+      "git_blob": "4ba82af7e8baf89370235c67e160afb45672fd95",
+      "sha256": "1a43003184041be6b1dfbb5fca2e2c7688ad314f4001bfe809b217b19ea0996c"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/auth/AuthInterceptor.kt": {
+      "git_blob": "6958dc246695ed3f33af83ce11c21fc26e96704b",
+      "sha256": "9a74ad11720c9b09361bfb59ac6892f283c68056e03c2b8f6f30f24ed31d6f24"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/auth/PATScopeInspector.kt": {
+      "git_blob": "34969bb9d617524d1e4afce9e2e35e790264fba0",
+      "sha256": "72f1edb162a617962c72668e62281accfb4c858c66c722a776cf1bfaa2acf04e"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/auth/AuthTokenCache.kt": {
+      "git_blob": "b10532412148060652212a4d4dccd7d10c17c011",
+      "sha256": "25073be3a8aba867ba082eca2530f5795cf56c2eb75cbd8ba67fe8b2d31a765c"
+    },
+    "app/src/main/kotlin/com/rafgittools/data/auth/TokenRefreshManager.kt": {
+      "git_blob": "79c6ad214d4436a03ae2e5e783bb8f8a8892c1a7",
+      "sha256": "886c40bd9d003c4d1ecc1eaa3606d76d1d75e2a852c5685565ee935076dfac11"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/security/BiometricAuthManager.kt": {
+      "git_blob": "2dd466e6ae13079044c5ae20c3bff1e2c651bc3d",
+      "sha256": "d5bf2becd6ebe812a97fc1173dc419735212dc09bf66fece944988c2157d05f7"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/security/CredentialManager.kt": {
+      "git_blob": "d90a5268702a6ad3c0fce1f93308d2e3e7139aa6",
+      "sha256": "894e3336dbd9fb828378f05bba7bbd6fbf2c04afd7aee735d46430faff8ca95e"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/security/EncryptionManager.kt": {
+      "git_blob": "88c030b00d90a2e861193fdd58c4be085f699b9f",
+      "sha256": "e3cbe923ce2be8e9980f25dfa749c52078c4a6781e230fd9def1d078b31b1464"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/security/MultiAccountManager.kt": {
+      "git_blob": "95ad8c988157d0d5e261dd2bab040f9fa76393c9",
+      "sha256": "7bdec2ce6bd0a08e86daabdac81191574db0d666f654feb867b0dddb9a1b342f"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/security/SshKeyManager.kt": {
+      "git_blob": "38880e1d5c35d52f3acb5d6808922b7d4bd2d3f5",
+      "sha256": "81657f11992f7e753a376c399637cbccd209717a7f56a5773cf0f113f45f3d4c"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/security/SshSessionFactory.kt": {
+      "git_blob": "fcf9b65e59fca922ab1abd2380d02b365fc94ecd",
+      "sha256": "8c8dc26bde1ae6f7d736564b7d7b882b219c0873f1e5f2781ea168b3dbaf9048"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/vcs/BisectManager.kt": {
+      "git_blob": "61e2dead2abee26c65ecc65a8f10fd9470d89e54",
+      "sha256": "321549a418b71c28127f85af69fe009d5399adce247e89f15b3802dd20553ebe"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/vcs/WorktreeManager.kt": {
+      "git_blob": "f8647fbec84841c4d068800fe0be86380c88b2a3",
+      "sha256": "209defcf12c372ceda8ff771a7abd6c64b4cf35aa9b4135ba994d55e1625f513"
+    },
+    "app/src/main/kotlin/com/rafgittools/core/logging/DiffAuditLogger.kt": {
+      "git_blob": "245d73edd68dded5d654259f141fb1ecf8063327",
+      "sha256": "ec929fd922041acf6d9b8627c852ab1cb0920186c471379d0609da7d65394062"
+    },
+    "app/src/main/kotlin/com/rafgittools/rafgitfs/data/RafGitFsRoomV6.kt": {
+      "git_blob": "1eaaf0317d856df96a6da7d1b3e2ace7132d287d",
+      "sha256": "8431bff191dc24bbc1f688939798ed7f60a58db115a8f609e9b72d570f8ab5eb"
+    },
+    "app/src/main/kotlin/com/rafgittools/rafgitfs/sync/RafGitFsStepExecutor.kt": {
+      "git_blob": "9ecdd63358e70bc635aa252df51f826726ad6f0e",
+      "sha256": "d4e8e12656b2d8cef0ab2512e113b58b72ea09e940dc7792687295daa021b425"
+    },
+    "app/src/main/kotlin/com/rafgittools/rafgitfs/sync/RafGitFsGovernedSyncEngine.kt": {
+      "git_blob": "8d0a87f0e7d7e78256f0bd4333606a828a6f676d",
+      "sha256": "b3764c18276740bac5f43156b72290e43973e92be537c57d47962737941cadd0"
+    },
+    "app/src/main/kotlin/com/rafgittools/rafgitfs/write/RafGitFsGithubBranchWriter.kt": {
+      "git_blob": "4418e45c80cd90aefe7444afb976b431ce912e44",
+      "sha256": "338aad345f84cb95b8fb50c2cf1569bf6799a6b37b2403dda40a2e56a7b4119d"
+    },
+    "app/src/main/java/com/rafgittools/bridge/RafBridgeContract.java": {
+      "git_blob": "ed687fafbef0ecfecc4ef60f2cbdc05feb9e54de",
+      "sha256": "72d3d339eaab7b00f2ee38068256a04ea41422a5a7911b2a18f6dee71fdd4a84"
+    },
+    "app/src/main/java/com/rafgittools/bridge/RafBridgeService.java": {
+      "git_blob": "e8a5af5a0b47d72c2e0947d3dc8bd41abd5199a5",
+      "sha256": "34c0ebd9c9550727b3aa48ee4f6518c3ebd25802ae6659636f4b51c860007887"
+    },
+    "data/evidence/github/cross-repo-gap-closure-20260819.v1.json": {
+      "git_blob": "9282ab86d656bac01ce6945bc1887103c547eb1d",
+      "sha256": "52db89498da412d142a06afaceb601feb71508c9d2f7921570108dee034f38a2"
+    },
+    "BrowserRaf/internal/br_entropy.h": {
+      "git_blob": "a2eeef90893aace96cdaf332207bd1fb5fb49839",
+      "sha256": "b84a0c080c523330b7b7ef63c070a93c4002add838839c93e81a8d29eefd35e4"
+    },
+    "BrowserRaf/internal/br_dns.h": {
+      "git_blob": "8749a962cafc006e915524d9d48405a6570d13c1",
+      "sha256": "66efd735ad74d6a789c9ef10da9ec9d743f9abea47539540a0192d00c9616592"
+    },
+    "BrowserRaf/internal/br_tls.h": {
+      "git_blob": "67b67b95349ef0e413e1c4d1e3fa06214592a17e",
+      "sha256": "5f5270aa85ac441a23acf6aab26d19c89c261964e7dec44cb2ea2878ecea136b"
+    },
+    "BrowserRaf/internal/br_sys.h": {
+      "git_blob": "0ef5aa2bdc70c57f186864b21872c41572be41c7",
+      "sha256": "b4071772dc22cac191a559de0879cc159955df4492e402812fce8cc3917e8d7c"
+    },
+    "BrowserRaf/internal/br_html.h": {
+      "git_blob": "e03cc0892ad6e1331cecf7ed977f266cb6453f93",
+      "sha256": "2c45057feaa98b62dcd6b2cbe695e0b588fa0471fec558155d22f82ba6b19cf7"
+    },
+    "BrowserRaf/internal/br_start.S": {
+      "git_blob": "a390af27d0f99f1daa894e0cec88854ddf6707fb",
+      "sha256": "4aeebd1025db1d1ee2ed9bfebd5d2c3a2bedb2797834ed6de509b95d49a2d324"
+    },
+    "BrowserRaf/internal/br_types.h": {
+      "git_blob": "317a5e9edde3eaa0aa55754f0424c3ad4b69f12a",
+      "sha256": "5449218a1bdccde1a6b26f016a8303adee78224de41b24f2b5e19400c1517829"
+    },
+    "BrowserRaf/internal/br_main.c": {
+      "git_blob": "7b797ebc27336bb7926d11fae603241c23f6ea5b",
+      "sha256": "90f7eeed0716a2a3e86086519845d22c3c1a1025385378e3dfeb27a56907dfb9"
+    },
+    "BrowserRaf/internal/br_http.h": {
+      "git_blob": "93df335600260d6140931299a0290bdc002646a2",
+      "sha256": "6a97a149a421ee163375a33fd6f8fd29b004256ed73f488fe9876ab7a334a3c4"
+    },
+    ".github/workflows/START.yml": {
+      "git_blob": "a80ecf22f3917e936ee29f1a06690c633bc2b6bb",
+      "sha256": "3a7755cba76cf20100c900d0192068a6c42b856d45f1b51f5c3be128b3124926"
+    },
+    ".github/workflows/rafaelia-agent-workspace-scoped.yml": {
+      "git_blob": "5330588e815bd06416e6d54f2822e25b6e1ad6fd",
+      "sha256": "007f8c4f1aad1621cedee14cb86d6a32cfab4b1e8d8c56e09f5ded73e1bda909"
+    },
+    ".github/workflows/rafaelia-middlefield-bridge-scoped.yml": {
+      "git_blob": "bdd6b715bf4175655935c6ecfa1019c99d515180",
+      "sha256": "1d5567e9bb70b71e7cc84ca7be8b162300cf94d278710fa04000c851689db7c9"
+    },
+    "LAB_RAPIDTOOLS_OMEGA/bridge/branch_quality_feedback_v1.mjs": {
+      "git_blob": "8ef273bc4c001d59d44839009403e9a865591990",
+      "sha256": "dfd5df0d5f05d12cddc9230b50f4ceb59e3369e249e02148c68866866c5b6442"
+    },
+    "LAB_RAPIDTOOLS_OMEGA/bridge/pipelines/branch-quality-feedback.v1.yml": {
+      "git_blob": "cac08c2754842ed1655a9394b672c8ca77d4fe69",
+      "sha256": "6a93d1bf10f73b5cd038ec59c19c67a77b88040cb4371367c7e6a0270e14f1c7"
+    },
+    "LAB_RAPIDTOOLS_OMEGA/bridge/tests/test_branch_quality_feedback_v1.mjs": {
+      "git_blob": "28809efc4fc5d9cfe55cf9d2f068e61d2e19ea53",
+      "sha256": "03c94ebb9b939a04b23fe127fb80c89ad199289d1bbd908fbf6c7c644d8c4800"
+    },
+    "scripts/freestanding/test_session_queue_core_v1.c": {
+      "git_blob": "3381e35367c87d8fcfee2b436b4f7c2efbf041df",
+      "sha256": "aacb5461eaf9e62a786abf05393cf3b33e9d7a81d902e91826ca5f019cb2f45a"
+    },
+    "scripts/freestanding/session_queue_core_v1.h": {
+      "git_blob": "81c0e92a09cbbd38a7c2436f8fb6145f545b613b",
+      "sha256": "c0404146a47151bb2c04c8afbb722133ee793c72dcf8e9d88622a82085729ac4"
+    },
+    "scripts/freestanding/session_queue_core_v1.c": {
+      "git_blob": "4b5496bc354061e7ae8296abc17e239a73363442",
+      "sha256": "3f7ea942f8ed7780d7cc640bcd4e4b3f4c650ce5a600e83f7f30a262f0254bdf"
+    }
+  },
+  "historical_levels": {
+    "L4": 9,
+    "L3": 24,
+    "L2": 21,
+    "L1": 234
+  },
+  "current_source_state_counts": {
+    "SOURCE_IMPLEMENTED_SCOPE": 97,
+    "NOT_DELIVERED_AS_SPECIFIED": 7,
+    "SOURCE_PARTIAL_OR_ADAPTER": 86,
+    "DOCUMENTED_NOT_EXECUTION": 4,
+    "HISTORICAL_LEVEL_RETAINED_NOT_RECONCILED": 65,
+    "TARGET_NOT_MEASURED": 17,
+    "RELEASE_EVIDENCE_OPEN": 12
+  },
+  "p33_historical_ids": [
+    20,
+    21,
+    22,
+    24,
+    25,
+    29,
+    30,
+    33,
+    36,
+    40,
+    42,
+    46,
+    47,
+    48,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    59,
+    61,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71
+  ],
+  "matrix": "docs/audit/RAFGITTOOLS_ROADMAP_CODE_GATE_20270102.md",
+  "gate_ids": [
+    "RGT-S4-01",
+    "RGT-S4-02",
+    "RGT-S4-03",
+    "RGT-S4-04",
+    "RGT-S4-05",
+    "RGT-S4-06",
+    "RGT-S4-07",
+    "RGT-S4-08",
+    "RGT-S4-09",
+    "RGT-S4-10",
+    "RGT-S4-11",
+    "RGT-S4-12"
+  ],
+  "local_tests": [
+    {
+      "name": "observation PR receipt gate",
+      "pass": 25,
+      "scope": "base Python 3.12"
+    },
+    {
+      "name": "Drive UI static legacy contract",
+      "pass": 3,
+      "scope": "asserts legacy LOCAL alias, not acceptance"
+    },
+    {
+      "name": "organization private selector",
+      "pass": 6,
+      "scope": "base static"
+    },
+    {
+      "name": "BrowserRaf wire bounds",
+      "pass": 2,
+      "scope": "C fixture, no network/TLS"
+    },
+    {
+      "name": "queue core selftest",
+      "pass": 1,
+      "scope": "x86_64 host entry, no ARM device"
+    },
+    {
+      "name": "branch quality feedback",
+      "baseline_pass": 20,
+      "candidate_pass": 28,
+      "scope": "Node 24.24.0"
+    },
+    {
+      "name": "delivery map",
+      "baseline_pass": 1,
+      "candidate_pass": 2,
+      "scope": "7 negative subcases"
+    },
+    {
+      "name": "documentation boundary",
+      "pass": 2,
+      "scope": "partial source checkout"
+    }
+  ],
+  "baseline_falsifiers": [
+    {
+      "gate": "RGT-S4-09",
+      "observed": "stale green PR run mislabeled expected head and push",
+      "candidate": "28 tests passed including build path with synthetic Git repository, provider CI pending"
+    },
+    {
+      "gate": "RGT-S4-10",
+      "observed": "fabricated state PASS + invalid SHA accepted (exit 0)",
+      "candidate": "2 tests passed incl 7 negative subcases, provider CI pending"
+    }
+  ],
+  "candidate_files": {
+    "docs/ROADMAP.md": {
+      "git_blob": "252cbd2ea4fc05c1068e4e9e82ee5a86c5e02f58",
+      "sha256": "aba00b27fb52e32d25ba91217602520fead813ca40f1094bf0d8613612de059b"
+    },
+    "docs/FEATURE_MATRIX.md": {
+      "git_blob": "368d369ad879d245bc70918d2660e20948acca5c",
+      "sha256": "bb410bb12c059c49bcac547cea898b06028b8dac195762d0b6ec62c1fdb9f08c"
+    },
+    "docs/PENDING_33_ITEMS.md": {
+      "git_blob": "e13b03b168950737e727092c8d9643211083485a",
+      "sha256": "451020e6bce9562ab6e5ee9d715fb3f191e0980fe7a8d8543330eb5666f3cd9d"
+    },
+    "docs/COMPLETION_REPORT.md": {
+      "git_blob": "6bf22c5e128eba26da9f0fb3a3ce5b2dd47b66ea",
+      "sha256": "cf940e63affb1d2c3204a2f61f5c33e96125983001203add1e9c792611145cfa"
+    },
+    "docs/STATUS_REPORT.md": {
+      "git_blob": "6172db1b4aa0a9ba5750288d70cf2ad55ff08f16",
+      "sha256": "93372aa91f3ca68b5085ec2e03c07768f1292d1429f79fc93d6e310bf711d1a9"
+    },
+    "docs/RAFGITTOOLS_CODE_REALITY_MATRIX.md": {
+      "git_blob": "10bfc268e83ec7864c5166db4f9b17f39cc9b375",
+      "sha256": "ed74db2ab54ac485469528fd6cbe91faca776b9b0856d96fb497aff1ab2e6c5a"
+    },
+    "docs/RAFGITTOOLS_CURRENT_STATE.md": {
+      "git_blob": "99d4192656a6e4ecff7d67b43aec1dd81b105257",
+      "sha256": "481358aa62668266e28e80083bb129f2d9e079224e3a43e7e6f59084fdf97d5d"
+    },
+    "docs/RAFGITTOOLS_ROADMAP_TRUE.md": {
+      "git_blob": "a4aa30490938a43d7ac65b4f49f9301c1032e099",
+      "sha256": "2b4abffae2d6d66561fde9840263c0b8c6a0c1918e9125017c1e8948db3fd5b3"
+    },
+    "docs/CODE_TO_DOC_MAP.md": {
+      "git_blob": "ae4c6fca7e0f2005e9eeaf76c119da37356b19ae",
+      "sha256": "8acbdf7ceef1f209cf7684e547c6b1043959e8f93a59c15f6757d9eb05a466d7"
+    },
+    "docs/INDEX.md": {
+      "git_blob": "f3ffa875062ab65fefd054be8508da15b7786f5c",
+      "sha256": "b4208bd388457a3d8f76026e436515dad96dc5e7e35dd2841ccce5c4ae38d11b"
+    },
+    "docs/audit/RAFGITTOOLS_ROADMAP_CODE_GATE_20270102.md": {
+      "git_blob": "b826494c7e502d06dac9e5b86666a8219f5a0ba9",
+      "sha256": "82b6ab0d3ba68f8cf5bd9837bb78632227824e64779418ac6473ce0c5a4b9e01"
+    },
+    "scripts/validate_delivery_map.py": {
+      "git_blob": "59aa76f61856d8a5a1feff2d2eb1f0f273c668f1",
+      "sha256": "05487e306750324b744a91d640200c46499660c8d2db16c5ea823bf9703d85df"
+    },
+    "tests/test_validate_delivery_map.py": {
+      "git_blob": "22bda051fd394c4ed1973b94cc4345e8a635e6a1",
+      "sha256": "2e2c33fb36cc6d4bcb83bac64a04149480ecb53d3c07184631af1ad5ba52ec69"
+    },
+    "LAB_RAPIDTOOLS_OMEGA/bridge/branch_quality_feedback_v1.mjs": {
+      "git_blob": "4d76380cee960d95a50c848666f6e8832236835a",
+      "sha256": "4fbe343ff60bf2caf856d7ac91433b2b18e932efd02929a08a7129729f007e95"
+    },
+    "LAB_RAPIDTOOLS_OMEGA/bridge/tests/test_branch_quality_feedback_v1.mjs": {
+      "git_blob": "d762898edf8d5e8b5c530a1e8ac7bfda1c8949a3",
+      "sha256": "4bd7e33177143f7349af032c057e62007443859d490efb837ef9f326d8875f54"
+    }
+  },
+  "rollback": "Do not merge; if promoted by explicit authority, successor revert candidate commit; preserve history.",
+  "readback": "PENDING_PROVIDER_WRITE_READBACK",
+  "schema": "rafgittools.roadmap-reconciliation-evidence.v1",
+  "seed_id": "MU-RAFGITTOOLS-ROADMAP-S4",
+  "source_ref": "1328f6edf86f59699251a412c40dbc5e567ebb77",
+  "claim_allowed": false,
+  "provider_main_protected": false,
+  "provider_enforcement": "NOT_ESTABLISHED / protection endpoint 403 / rulesets collection empty",
+  "candidate_promotion": "BRANCH_ONLY_HOLD_NO_PR_OR_MERGE_UNTIL_ENFORCEMENT_DECISION"
+}
