@@ -41,3 +41,12 @@ The Drive inner tab **Nuvem · API** opens `GoogleDriveCloudCard` for Google Aut
 Raf Actions is reachable from the Home top-bar Play icon and its separate launcher activity. The source tab state is explicitly mapped to indices 0/1/2; Local is not an alias for Drive.
 
 **Device validation remains separate:** source reachability does not prove the exact APK was installed or that Google OAuth, SAF grants, GitHub token scopes or a real device action succeeded.
+
+## Contextual screen entry points — 2027-01-02
+
+- **Local repository manager:** Home → Local → **Gerenciar repositórios locais e clonar** → `RepositoryListScreen` → `AddRepositoryScreen` or `RepositoryDetailScreen`.
+- **Pull requests:** Home → GitHub repository → Issues top-bar overflow → **Pull requests** → `PullRequestListScreen` → `PullRequestDetailScreen` / create.
+- **Releases:** Home → GitHub repository → Issues top-bar overflow → **Releases** → `ReleasesScreen` → `ReleaseDetailScreen`.
+- **Agent Workspace:** Home top bar → tree/workspace icon → `AgentWorkspaceActivity`.
+- **Profile:** Search result user selection → `ProfileScreen`.
+- **RafGitFS:** separate **RafGitFS** launcher entry → profiles → repository storage → virtual file browser/viewer/settings.
