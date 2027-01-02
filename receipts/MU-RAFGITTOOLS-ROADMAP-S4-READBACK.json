@@ -1,0 +1,130 @@
+{
+  "schema": "rafgittools.context_reconstruction_seed.v1",
+  "seed_id": "MU-RAFGITTOOLS-ROADMAP-S4-READBACK",
+  "parent_seed_id": "MU-RAFGITTOOLS-ROADMAP-S4",
+  "created_at": "2027-01-02T04:14:29Z",
+  "intent": "Provider readback of atomic S4 commit: 17/17 expected Git blobs matched, compare exactly 17 changed paths, no unexpected paths; main unchanged; isolated branch HOLD.",
+  "repo": "rafaelmeloreisnovo/RafGitTools",
+  "ref": "23768a4b9d565b56cfd3736cf70c3d3728d3da33",
+  "route_id": "NEXT_BEST_GATE",
+  "current_state_ref": {
+    "kind": "github_path",
+    "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/RAFGITTOOLS_CURRENT_STATE.md"
+  },
+  "source_refs": [
+    {
+      "kind": "receipt",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/receipts/MU-RAFGITTOOLS-ROADMAP-S4.json",
+      "note": "Predecessor Git blob bed37598552755a4547bb5a0cc337ca5492c3faa"
+    },
+    {
+      "kind": "receipt",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/receipts/MU-RAFGITTOOLS-ROADMAP-S4.evidence.json",
+      "sha256": "18bd957facf0e7de407b948679a3002531fd374e06f1f711d89d68f5cf2315d2"
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/audit/RAFGITTOOLS_ROADMAP_CODE_GATE_20270102.md"
+    }
+  ],
+  "authority": "RafGitTools producer, branch-only, main protected=false; no PR, merge, release, ACL or workflow changes.",
+  "execution_target": "Read-only exact commit compare + GitHub content GET for all changed files against independently calculated local Git blob SHA; readback is not CI/device verification.",
+  "evidence_refs": [
+    {
+      "kind": "commit",
+      "locator": "23768a4b9d565b56cfd3736cf70c3d3728d3da33",
+      "note": "Branch audit/roadmap-code-interop-s4-20270102 head confirmed. main still 1328f6edf86f59699251a412c40dbc5e567ebb77; 17 changed paths, one commit ahead."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/tests/test_validate_delivery_map.py",
+      "note": "Provider Git blob 22bda051fd394c4ed1973b94cc4345e8a635e6a1 equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/COMPLETION_REPORT.md",
+      "note": "Provider Git blob 6bf22c5e128eba26da9f0fb3a3ce5b2dd47b66ea equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/scripts/validate_delivery_map.py",
+      "note": "Provider Git blob 59aa76f61856d8a5a1feff2d2eb1f0f273c668f1 equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/RAFGITTOOLS_ROADMAP_TRUE.md",
+      "note": "Provider Git blob a4aa30490938a43d7ac65b4f49f9301c1032e099 equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/RAFGITTOOLS_CODE_REALITY_MATRIX.md",
+      "note": "Provider Git blob 10bfc268e83ec7864c5166db4f9b17f39cc9b375 equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/receipts/MU-RAFGITTOOLS-ROADMAP-S4.json",
+      "note": "Provider Git blob bed37598552755a4547bb5a0cc337ca5492c3faa equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/LAB_RAPIDTOOLS_OMEGA/bridge/branch_quality_feedback_v1.mjs",
+      "note": "Provider Git blob 4d76380cee960d95a50c848666f6e8832236835a equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/LAB_RAPIDTOOLS_OMEGA/bridge/tests/test_branch_quality_feedback_v1.mjs",
+      "note": "Provider Git blob d762898edf8d5e8b5c530a1e8ac7bfda1c8949a3 equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/CODE_TO_DOC_MAP.md",
+      "note": "Provider Git blob ae4c6fca7e0f2005e9eeaf76c119da37356b19ae equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/audit/RAFGITTOOLS_ROADMAP_CODE_GATE_20270102.md",
+      "note": "Provider Git blob b826494c7e502d06dac9e5b86666a8219f5a0ba9 equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/RAFGITTOOLS_CURRENT_STATE.md",
+      "note": "Provider Git blob 99d4192656a6e4ecff7d67b43aec1dd81b105257 equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/INDEX.md",
+      "note": "Provider Git blob f3ffa875062ab65fefd054be8508da15b7786f5c equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/PENDING_33_ITEMS.md",
+      "note": "Provider Git blob e13b03b168950737e727092c8d9643211083485a equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/ROADMAP.md",
+      "note": "Provider Git blob 252cbd2ea4fc05c1068e4e9e82ee5a86c5e02f58 equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/FEATURE_MATRIX.md",
+      "note": "Provider Git blob 368d369ad879d245bc70918d2660e20948acca5c equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/receipts/MU-RAFGITTOOLS-ROADMAP-S4.evidence.json",
+      "note": "Provider Git blob 4e91307c84433fb44e7e0d03019d750b9c906bde equals independently calculated local candidate blob."
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/23768a4b9d565b56cfd3736cf70c3d3728d3da33/docs/STATUS_REPORT.md",
+      "note": "Provider Git blob 6172db1b4aa0a9ba5750288d70cf2ad55ff08f16 equals independently calculated local candidate blob."
+    }
+  ],
+  "gaps": [
+    "Candidate exact-head CI NOT_RUN; branch-only HOLD due main protected=false and enforcement endpoint 403.",
+    "Physical device, provider interop, dependency failure and release gates remain as S4."
+  ],
+  "next": "Keep branch isolated; owner decision on enforcement before PR/merge. Existing START and Middlefield candidate validation after safe admission; prioritize P0 device/queue/receipt gates.",
+  "claim_allowed": false
+}
