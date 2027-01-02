@@ -557,7 +557,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    enum class HomeTab { REMOTE, DRIVE, LOCAL }
+    enum class HomeTab { REMOTE, LOCAL, DRIVE }
 
     companion object {
         private const val CONNECTIVITY_RECEIPT_OWNER = "rafaelmeloreisnovo"

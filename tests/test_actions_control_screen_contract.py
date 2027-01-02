@@ -56,17 +56,20 @@ class ActionsControlContractTests(unittest.TestCase):
     def test_confirmed_ui_and_home_launch_are_not_auto_mutations(self):
         ui = UI.read_text()
         for token in (
-            "DISPARAR $id",
-            "CANCELAR $id",
-            "REEXECUTAR $id",
-            "REEXECUTAR FALHOS $id",
-            "typed == action.phrase",
-            "Confirmar",
+            "Confirmar e disparar",
+            "Confirmar cancelamento",
+            "Confirmar reexecução",
             "viewModel.mutate(action.operation, action.id, inputs)",
             "ActionsControlPolicy.repositories",
+            "Configurar entradas opcionais do workflow",
+            "action.repository == state.repository",
+            "action.reference == state.reference",
             "GitHub",
         ):
             self.assertIn(token, ui)
+        self.assertNotIn("typed == action.phrase", ui)
+        self.assertNotIn("Digite exatamente:", ui)
+        self.assertNotIn("var typed by", ui)
         self.assertIn("ActionsControlActivity", ENTRY.read_text())
         self.assertIn(".ActionsControlActivity", MANIFEST.read_text())
         self.assertIn('android:label="Raf Actions"', MANIFEST.read_text())

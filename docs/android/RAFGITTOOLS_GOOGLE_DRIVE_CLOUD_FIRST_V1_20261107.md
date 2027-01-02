@@ -32,3 +32,13 @@ The previous Home → Drive and Setup Wizard used Android OpenDocumentTree. It p
 
 SOURCE != ARTIFACT != EXECUTION != EVIDENCE != CLAIM
 claim_allowed=false | release_allowed=false | device_e2e=NOT_RUN
+
+## Home navigation reconciliation — 2027-01-02
+
+The active Home Drive tab now exposes two explicit inner routes:
+- **Nuvem · API:** `GoogleDriveCloudCard`, native Google AuthorizationClient and Drive REST. Folder listing is read-only; index creation is a separate action.
+- **Arquivos e processamento:** the pre-existing `DriveBridgeContent` is reconnected for the SAF-based intake, NOVOexport metadata queue, and explicitly planned private publication workflows.
+
+The Drive REST folder model carries the provider's `capabilities.canAddChildren` field into the selected destination. Index publication is refused before inventory or remote folder creation unless this field is explicitly `true`. A folder being readable/openable does not imply that the signed-in user can create children there. `false` and missing (`null`) are both blocked, with distinct UI explanation for known versus unknown write capability.
+
+This is a source-level fail-closed check. It does not configure Google Cloud OAuth, grant access to a folder, prove the installed APK's signing identity, or replace a real-device folder/permission test.
