@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/main/configs/rfgittools-observation-envelope.v1.schema.json",
+  "title": "RafGitTools Federated Observation Envelope V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","event_id","event_kind","observed_at","claim_allowed","identity","provenance","classification","features","unknowns","attempts","predictions","outcomes","relations","receipt"],
+  "properties": {
+    "schema": {"const":"rfgittools.observation-envelope.v1"},
+    "event_id": {"type":"string","minLength":1},
+    "parent_event_id": {"type":["string","null"]},
+    "observed_at": {"type":"string","minLength":1},
+    "event_kind": {"enum":["OBSERVATION","FEATURE","ATTEMPT","PREDICTION","OUTCOME","RELATION","RECEIPT"]},
+    "claim_allowed": {"const":false},
+    "identity": {"$ref":"#/$defs/identity"},
+    "provenance": {"$ref":"#/$defs/provenance"},
+    "classification": {"$ref":"#/$defs/classification"},
+    "features": {"type":"array","items":{"$ref":"#/$defs/feature"}},
+    "unknowns": {"type":"array","items":{"$ref":"#/$defs/unknown"}},
+    "attempts": {"type":"array","items":{"$ref":"#/$defs/attempt"}},
+    "predictions": {"type":"array","items":{"$ref":"#/$defs/prediction"}},
+    "outcomes": {"type":"array","items":{"$ref":"#/$defs/outcome"}},
+    "relations": {"type":"array","items":{"$ref":"#/$defs/relation"}},
+    "receipt": {"$ref":"#/$defs/receipt"}
+  },
+  "$defs": {
+    "identity": {"type":"object","additionalProperties":false,"required":["observation_id","source_type","source_ref","privacy_class"],"properties":{"observation_id":{"type":"string"},"source_type":{"type":"string"},"source_ref":{"type":"string"},"message_id":{"type":["string","null"]},"raw_payload_ref":{"type":["string","null"]},"privacy_class":{"enum":["PUBLIC","INTERNAL","CONFIDENTIAL","RESTRICTED","TOKEN_VAZIO"]}}},
+    "provenance": {"type":"object","additionalProperties":false,"required":["authority","repository","ref","path_or_locator","status"],"properties":{"authority":{"type":"string"},"repository":{"type":["string","null"]},"ref":{"type":["string","null"]},"path_or_locator":{"type":"string"},"commit_sha":{"type":["string","null"]},"object_hash":{"type":["string","null"]},"status":{"enum":["OBSERVED","IMPORTED","DERIVED","UNKNOWN_TYPED","TOKEN_VAZIO"]}}},
+    "classification": {"type":"object","additionalProperties":false,"required":["mode","labels","candidates"],"properties":{"mode":{"enum":["UNCLASSIFIED","MULTI_LABEL","CANDIDATE_SET","CLASSIFIED"]},"labels":{"type":"array","items":{"type":"string"}},"candidates":{"type":"array","items":{"type":"object","required":["label","basis","status"],"properties":{"label":{"type":"string"},"basis":{"type":"string"},"status":{"enum":["PROPOSED","SUPPORTED","REJECTED","UNKNOWN_TYPED"]}}}}}},
+    "feature": {"type":"object","additionalProperties":false,"required":["feature_id","namespace","name","value","value_type","status","source_ref"],"properties":{"feature_id":{"type":"string"},"namespace":{"type":"string"},"name":{"type":"string"},"value":{},"value_type":{"enum":["STRING","NUMBER","BOOLEAN","OBJECT","ARRAY","BYTES_REF","TOKEN_VAZIO"]},"unit":{"type":["string","null"]},"status":{"enum":["OBSERVED","DERIVED","PROPOSED","UNKNOWN_TYPED","TOKEN_VAZIO"]},"source_ref":{"type":"string"},"confidence":{"type":["number","null"],"minimum":0,"maximum":1}}},
+    "unknown": {"type":"object","additionalProperties":false,"required":["unknown_id","kind","field","reason"],"properties":{"unknown_id":{"type":"string"},"kind":{"enum":["TOKEN_VAZIO","MISSING_SOURCE","NOT_RUN","UNCLASSIFIED","CONTRADICTION","PRIVACY_BLOCKED","AUTHORITY_BLOCKED","UNKNOWN_TYPED"]},"field":{"type":"string"},"reason":{"type":"string"},"next_probe":{"type":["string","null"]}}},
+    "attempt": {"type":"object","additionalProperties":false,"required":["attempt_id","method","status","input_refs","exit_criterion"],"properties":{"attempt_id":{"type":"string"},"method":{"type":"string"},"status":{"enum":["PROPOSED","PLANNED","RUNNING","PASS_SCOPED","FAIL","BLOCKED","NOT_RUN","UNKNOWN_TYPED","ROLLBACK"]},"input_refs":{"type":"array","items":{"type":"string"}},"predicted_behavior":{"type":["string","null"]},"exit_criterion":{"type":"string"},"evidence_refs":{"type":"array","items":{"type":"string"}},"error_ref":{"type":["string","null"]}}},
+    "prediction": {"type":"object","additionalProperties":false,"required":["prediction_id","hypothesis","status","falsifiers"],"properties":{"prediction_id":{"type":"string"},"hypothesis":{"type":"string"},"status":{"enum":["PROPOSED","SUPPORTED_SCOPED","FALSIFIED","UNKNOWN_TYPED"]},"falsifiers":{"type":"array","items":{"type":"string"}},"expected_refs":{"type":"array","items":{"type":"string"}}}},
+    "outcome": {"type":"object","additionalProperties":false,"required":["outcome_id","attempt_id","status","observed_state"],"properties":{"outcome_id":{"type":"string"},"attempt_id":{"type":"string"},"status":{"enum":["OBSERVED","PASS_SCOPED","FAIL","BLOCKED","UNKNOWN_TYPED"]},"observed_state":{},"metrics":{"type":"object","additionalProperties":true},"evidence_refs":{"type":"array","items":{"type":"string"}}}},
+    "relation": {"type":"object","additionalProperties":false,"required":["relation_id","relation_type","from_id","to_id"],"properties":{"relation_id":{"type":"string"},"relation_type":{"enum":["PARENT","PREDECESSOR","SUCCESSOR","SOURCE_ARTIFACT","ATTEMPT_OF","PREDICTS","RESULT_OF","CONTRADICTS","SUPPORTS","INDEXED_BY","RELATED"]},"from_id":{"type":"string"},"to_id":{"type":"string"},"basis_ref":{"type":["string","null"]}}},
+    "receipt": {"type":"object","additionalProperties":false,"required":["status","predecessor","evidence_refs","rollback_ref"],"properties":{"status":{"enum":["RECORDED","PASS_SCOPED","FAIL","BLOCKED","UNKNOWN_TYPED"]},"predecessor":{"type":["string","null"]},"evidence_refs":{"type":"array","items":{"type":"string"}},"rollback_ref":{"type":["string","null"]}}}
+  }
+}
