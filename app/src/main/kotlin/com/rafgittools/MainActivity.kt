@@ -168,6 +168,9 @@ fun RafGitToolsApp(
                     onNavigateToLocalRepo = { path ->
                         navController.navigate(Screen.RepositoryDetail.createRoute(path))
                     },
+                    onNavigateToLocalRepositoryManager = {
+                        navController.navigate(Screen.RepositoryList.route)
+                    },
                     onNavigateToSettings = {
                         navController.navigate(Screen.Settings.route)
                     },
@@ -340,6 +343,12 @@ fun RafGitToolsApp(
                     },
                     onCreateIssue = {
                         navController.navigate(Screen.CreateIssue.createRoute(owner, repo))
+                    },
+                    onNavigateToPullRequests = {
+                        navController.navigate(Screen.PullRequestList.createRoute(owner, repo))
+                    },
+                    onNavigateToReleases = {
+                        navController.navigate(Screen.Releases.createRoute(owner, repo))
                     },
                     onNavigateToWebhooks = {
                         navController.navigate(Screen.Webhooks.createRoute(owner, repo))
