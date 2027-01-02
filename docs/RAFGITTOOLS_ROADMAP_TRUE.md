@@ -10,6 +10,22 @@
 - Additional rule: `PARTITIONED != RECONCILED`
 - Historical 288-feature matrix: planning reference only; it is not the current evidence denominator.
 
+## 2027-01-01 — code-bound reconciliation overlay (candidate)
+
+Observed main: `ad6611b3cfecc25a3df1f44023b56efb980b16e4`. Historical sections below remain revision-bound; this overlay supersedes their stale next-step interpretation only within the observed scope. No runtime/device/release promotion.
+
+| Roadmap lane | Current source / evidence | Next gate |
+|---|---|---|
+| D1 responsive Home | [HomeScreen.kt](../app/src/main/kotlin/com/rafgittools/ui/screens/home/HomeScreen.kt) calls ResponsiveContentFrame; source observed | physical layout and navigation acceptance |
+| D2 Drive/SAF | [DriveStagingGate.kt](../app/src/main/kotlin/com/rafgittools/bridge/DriveStagingGate.kt) verifies readback SHA-256; Home stages source stream | provider-real fixture and device receipt |
+| D3/D4 delivery | Home contains explicit target and dual Drive/Git readback UI; downstream implementation and recipient ACL not fully traced | trace producer/consumer and negative target tests before promotion |
+| D5 / P0 | [START run 53133453939](https://github.com/rafaelmeloreisnovo/RafGitTools/actions/runs/53133453939) exact observed main: topology, coherence, Python, federation, documentation, Android test/lint/devDebug APK, CodeQL Actions and Java/Kotlin, final receipt jobs report success | inspect terminal artifacts, required checks and skipped lanes; four Dependabot failures retained |
+| D6/D7 | physical device not reconfirmed; signed release job skipped | same-artifact device receipt, then signed release gate |
+| RLA / toolchain | [app/build.gradle](../app/build.gradle) declares compile SDK 37, target 34, min 24; AGENTS compile SDK 34 is stale | reconcile authority and toolchain, preserve both ABIs |
+| BR-5 / P0D | current source and CI observations above; seven-domain historical partition not globally reconciled | continue D1 control-plane evidence, bind source symbols and receipts |
+
+Home authentication regression suite exists at [HomeAuthHydrationTest.kt](../app/src/test/kotlin/com/rafgittools/ui/screens/home/HomeAuthHydrationTest.kt); individual test report not recovered. No claim that historical failure is resolved. Delivery map remains pinned to September baseline; regenerate only through its owning process. Source links above resolve relative to this document; reconstruct exact observation by reading them at the pinned main SHA. Documentation is a projection of source, not execution. Preserve prior evidence, skipped lanes and negative results. Current-state/status triad requires the same overlay; machine state not regenerated. Rollback: retain predecessor blob `abbad1c329c89bf626b9429e531e0d8cd92b30ec`, revert candidate via successor commit; no merge authorized. claim_allowed=false; ALL_DONE=false.
+
 ## 2026-10-03 bounded reconciliation lane
 
 Closed with exact bounded evidence:
