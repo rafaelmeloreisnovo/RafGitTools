@@ -179,15 +179,10 @@ fun HomeScreen(
                 .padding(padding)
         ) {
             when (val state = uiState) {
-                HomeUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                is HomeUiState.Error -> ErrorContent(
-                    message = state.message,
-                    onRetry = viewModel::refresh,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-                HomeUiState.NotAuthenticated,
-                HomeUiState.Empty,
-                HomeUiState.Success -> SourceDashboard(
+                else -> SourceDashboard(
+                    githubLoading = state == HomeUiState.Loading,
+                    githubError = (state as? HomeUiState.Error)?.message,
+                    onRetryGithub = viewModel::refresh,
                     activeTab = activeTab,
                     isGithubAuthenticated = isAuthenticated,
                     remoteRepositories = remoteRepositories,
@@ -199,6 +194,7 @@ fun HomeScreen(
                     githubProbeState = githubProbeState,
                     remoteReceiptState = remoteReceiptState,
                     privateProcessingPublishState = privateProcessingPublishState,
+                    onNavigateToAgentWorkspace = onNavigateToAgentWorkspace,
                     onTabSelected = viewModel::setActiveTab,
                     onLoadOrganization = viewModel::loadOrganizationRepositories,
                     onNavigateToAuth = onNavigateToAuth,
@@ -217,6 +213,9 @@ fun HomeScreen(
 
 @Composable
 private fun SourceDashboard(
+    githubLoading: Boolean,
+    githubError: String?,
+    onRetryGithub: () -> Unit,
     activeTab: HomeViewModel.HomeTab,
     isGithubAuthenticated: Boolean,
     remoteRepositories: List<GithubRepository>,
@@ -228,6 +227,7 @@ private fun SourceDashboard(
     githubProbeState: GithubConnectivityState,
     remoteReceiptState: RemoteReceiptState,
     privateProcessingPublishState: PrivateProcessingPublishState,
+    onNavigateToAgentWorkspace: () -> Unit,
     onTabSelected: (HomeViewModel.HomeTab) -> Unit,
     onLoadOrganization: (String) -> Unit,
     onNavigateToAuth: () -> Unit,
@@ -286,11 +286,20 @@ private fun SourceDashboard(
                 }
             )
         }
-        TabRow(selectedTabIndex = if (activeTab == HomeViewModel.HomeTab.LOCAL) 1 else activeTab.ordinal) {
+        TabRow(selectedTabIndex = when (activeTab) {
+            HomeViewModel.HomeTab.REMOTE -> 0
+            HomeViewModel.HomeTab.LOCAL -> 1
+            HomeViewModel.HomeTab.DRIVE -> 2
+        }) {
             Tab(
                 selected = activeTab == HomeViewModel.HomeTab.REMOTE,
                 onClick = { onTabSelected(HomeViewModel.HomeTab.REMOTE) },
                 text = { Text("GitHub (${scopedRepositories.size})", maxLines = 1) }
+            )
+            Tab(
+                selected = activeTab == HomeViewModel.HomeTab.LOCAL,
+                onClick = { onTabSelected(HomeViewModel.HomeTab.LOCAL) },
+                text = { Text("SAF / Arquivos", maxLines = 1) }
             )
             Tab(
                 selected = activeTab == HomeViewModel.HomeTab.DRIVE,
@@ -301,7 +310,11 @@ private fun SourceDashboard(
 
         when (activeTab) {
             HomeViewModel.HomeTab.REMOTE -> {
-                if (isGithubAuthenticated) {
+                if (githubLoading) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                } else if (githubError != null) {
+                    ErrorContent(message = githubError, onRetry = onRetryGithub)
+                } else if (isGithubAuthenticated) {
                     RepositoryList(
                         repositories = scopedRepositories,
                         githubProbeState = githubProbeState,
@@ -318,7 +331,40 @@ private fun SourceDashboard(
                     GithubDisconnectedContent(onNavigateToAuth)
                 }
             }
-            HomeViewModel.HomeTab.DRIVE, HomeViewModel.HomeTab.LOCAL -> {
+            HomeViewModel.HomeTab.LOCAL -> {
+                var localWorkspace by rememberSaveable { mutableStateOf(false) }
+                Column(Modifier.fillMaxSize()) {
+                    TextButton(onClick = onNavigateToAgentWorkspace, modifier = Modifier.fillMaxWidth()) {
+                        Text("Agent Workspace")
+                    }
+                    TabRow(selectedTabIndex = if (localWorkspace) 1 else 0) {
+                        Tab(selected = !localWorkspace, onClick = { localWorkspace = false },
+                            text = { Text("SAF / Corpus") })
+                        Tab(selected = localWorkspace, onClick = { localWorkspace = true },
+                            text = { Text("Workspace local") })
+                    }
+                    Box(Modifier.weight(1f)) {
+                        if (localWorkspace) {
+                            LocalRepositoryList(
+                                repositories = localRepositories,
+                                githubRepositories = if (isGithubAuthenticated) scopedRepositories else emptyList(),
+                                githubProfile = if (isGithubAuthenticated) githubProfile else null,
+                                listingComplete = isGithubAuthenticated && remoteListingComplete,
+                                onRepositoryClick = onLocalRepositoryClick
+                            )
+                        } else {
+                            DriveBridgeContent(
+                                privateRepositories = if (isGithubAuthenticated) scopedRepositories.filter { it.isPrivate } else emptyList(),
+                                publishState = privateProcessingPublishState,
+                                onPublishReceipt = onPublishPrivateProcessingReceipt,
+                                onPublishManifold = onPublishManifold,
+                                onBuildPrivateGitHubIndex = onBuildPrivateGitHubIndex
+                            )
+                        }
+                    }
+                }
+            }
+            HomeViewModel.HomeTab.DRIVE -> {
                 // Keep cloud folder listing scrollable on small Motorola screens.
                 // Cloud Drive REST is primary. The legacy SAF scanner remains separate.
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
