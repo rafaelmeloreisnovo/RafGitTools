@@ -58,6 +58,20 @@ class DriveOneFolderCloudUiTests(unittest.TestCase):
                         publish.index("val rows = inventory(token, source)"))
         self.assertIn("BLOCKED_DRIVE_DESTINATION_NOT_WRITABLE", repository)
 
+    def test_repository_tools_have_contextual_navigation_entries(self):
+        main = (ROOT / "app/src/main/kotlin/com/rafgittools/MainActivity.kt").read_text(encoding="utf-8")
+        home = HOME.read_text(encoding="utf-8")
+        issues = (ROOT / "app/src/main/kotlin/com/rafgittools/ui/screens/issues/IssueListScreen.kt").read_text(encoding="utf-8")
+        self.assertIn("onNavigateToLocalRepositoryManager", home)
+        self.assertIn("Screen.RepositoryList.route", main)
+        self.assertIn("Gerenciar repositórios locais e clonar", home)
+        self.assertIn("onNavigateToPullRequests", issues)
+        self.assertIn("onNavigateToReleases", issues)
+        self.assertIn("Screen.PullRequestList.createRoute(owner, repo)", main)
+        self.assertIn("Screen.Releases.createRoute(owner, repo)", main)
+        self.assertIn("onNavigateToAgentWorkspace", home)
+        self.assertIn("AgentWorkspaceActivity", main)
+
     def test_scoped_workflow_covers_direct_picker_changes(self):
         flow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("DriveFirstRunIndexCard.kt", flow)
