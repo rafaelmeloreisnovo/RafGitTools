@@ -22,13 +22,13 @@ private data class PendingAction(
     val label: String,
     val repository: String,
     val reference: String
-) {
-    val phrase: String get() = when (operation) {
-        ActionsMutation.DISPATCH -> "DISPARAR $id"
-        ActionsMutation.CANCEL -> "CANCELAR $id"
-        ActionsMutation.RERUN -> "REEXECUTAR $id"
-        ActionsMutation.RERUN_FAILED -> "REEXECUTAR FALHOS $id"
-    }
+)
+
+private fun confirmationLabel(operation: ActionsMutation): String = when (operation) {
+    ActionsMutation.DISPATCH -> "Confirmar e disparar"
+    ActionsMutation.CANCEL -> "Confirmar cancelamento"
+    ActionsMutation.RERUN -> "Confirmar reexecução"
+    ActionsMutation.RERUN_FAILED -> "Reexecutar jobs com falha"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,6 +43,7 @@ fun ActionsControlScreen(
     LaunchedEffect(Unit) { viewModel.refresh() }
     var repoMenu by remember { mutableStateOf(false) }
     var inputs by remember { mutableStateOf("{}") }
+    var showInputs by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<PendingAction?>(null) }
 
     Scaffold(
@@ -68,7 +69,7 @@ fun ActionsControlScreen(
                         Text(
                             "A sessão GitHub do RafGitTools executa as solicitações. " +
                                 "Segredos PAT_ACTIONS dos runners CI não entram no APK. " +
-                                "Cada operação exige confirmação textual e preflight no GitHub.",
+                                "Cada operação pede uma confirmação visual e uma nova checagem no GitHub.",
                             style = MaterialTheme.typography.bodySmall
                         )
                         Box {
@@ -96,16 +97,24 @@ fun ActionsControlScreen(
                             singleLine = true,
                             supportingText = { Text("Padrão: branch principal observada no GitHub") }
                         )
-                        OutlinedTextField(
-                            value = inputs,
-                            onValueChange = { inputs = it.take(4096) },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !state.busy,
-                            label = { Text("Entradas opcionais do workflow (JSON)") },
-                            minLines = 1,
-                            maxLines = 4,
-                            supportingText = { Text("Ex.: {\"mode\":\"fast\"}. Não cole tokens, senhas ou segredos.") }
-                        )
+                        TextButton(
+                            onClick = { showInputs = !showInputs },
+                            enabled = !state.busy
+                        ) {
+                            Text(if (showInputs) "Ocultar entradas opcionais" else "Configurar entradas opcionais do workflow")
+                        }
+                        if (showInputs) {
+                            OutlinedTextField(
+                                value = inputs,
+                                onValueChange = { inputs = it.take(4096) },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !state.busy,
+                                label = { Text("Entradas do workflow (JSON)") },
+                                minLines = 1,
+                                maxLines = 4,
+                                supportingText = { Text("Ex.: {\"mode\":\"fast\"}. Não cole tokens, senhas ou segredos.") }
+                            )
+                        }
                         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Text(state.message, style = MaterialTheme.typography.bodySmall)
                         if (state.authRequired) {
@@ -173,24 +182,27 @@ fun ActionsControlScreen(
         }
     }
     pending?.let { action ->
-        var typed by remember(action.id, action.operation) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!state.busy) pending = null },
-            title = { Text("Confirmar ${action.operation.name} #${action.id}") },
+            title = { Text("Revisar ${action.operation.name.lowercase().replace('_', ' ')}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Repositório: ${state.repository}\nAlvo: ${action.label} (#${action.id})")
+                    Text("Repositório: ${action.repository}")
+                    Text("Alvo: ${action.label} (#${action.id})")
                     if (action.operation == ActionsMutation.DISPATCH) {
-                        Text("Ref: ${state.reference}\nInputs: fornecidos no formulário, não incluídos no receipt.")
+                        Text("Branch/tag: ${action.reference}")
+                        Text("O GitHub receberá uma solicitação de início. Entradas JSON: ${if (inputs == "{}") "nenhuma" else "configuradas"}.")
                     } else {
-                        Text("Essa operação pode interromper ou repetir trabalho e consumir cota.")
+                        Text("Esta ação atua somente na execução selecionada. O RafGitTools vai conferir novamente o ID e o SHA no GitHub antes de solicitar a alteração.")
                     }
-                    Text("Digite exatamente: ${action.phrase}", fontWeight = FontWeight.SemiBold)
-                    OutlinedTextField(
-                        value = typed,
-                        onValueChange = { typed = it },
-                        label = { Text("Confirmação obrigatória") },
-                        singleLine = true
+                    Text(
+                        when (action.operation) {
+                            ActionsMutation.DISPATCH -> "Nada será iniciado até você confirmar abaixo."
+                            ActionsMutation.CANCEL -> "O cancelamento será solicitado ao GitHub; a execução pode não parar imediatamente."
+                            ActionsMutation.RERUN -> "A execução selecionada será solicitada para reexecução."
+                            ActionsMutation.RERUN_FAILED -> "Somente os jobs elegíveis com falha serão solicitados para reexecução."
+                        },
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             },
@@ -200,11 +212,13 @@ fun ActionsControlScreen(
                         viewModel.mutate(action.operation, action.id, inputs)
                         pending = null
                     },
-                    enabled = !state.busy && typed == action.phrase &&
-                        action.repository == state.repository && action.reference == state.reference
-                ) { Text("Solicitar ao GitHub") }
+                    enabled = !state.busy && !state.authRequired &&
+                        action.repository == state.repository &&
+                        (action.operation != ActionsMutation.DISPATCH ||
+                            action.reference == state.reference)
+                ) { Text(confirmationLabel(action.operation)) }
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("Não executar") } }
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Voltar") } }
         )
     }
 }
