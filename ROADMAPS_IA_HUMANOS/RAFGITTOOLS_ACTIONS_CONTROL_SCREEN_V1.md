@@ -7,11 +7,11 @@
 1. Open RafGitTools > top bar Play icon **Raf Actions**, or Android app drawer > **Raf Actions**.
 2. Use the existing in-app GitHub sign-in/PAT for the device account. GitHub workflow runner repository Secret `PAT_ACTIONS` is **not** available to the Android app and must never be bundled in an APK or exported from CI to the phone.
 3. Choose a repository: `RafGitTools`, `termux-app-rafacodephi`, `termux-packages`, `RafPolimata`, `Vectras-VM-Android`. Read workflow/runs listings for that repository (provider page 1 only).
-4. For **Disparar**, select an active workflow, pick a real branch/tag (defaults to provider's default branch), optionally supply string-only JSON inputs supported by the YAML, then confirm `DISPARAR <workflow_id>`.
-5. For a queued/running run, confirm `CANCELAR <run_id>`.
-6. For a completed exact-40-hex-SHA run, confirm `REEXECUTAR <run_id>`. On failed/cancelled/timed-out runs, optional `REEXECUTAR FALHOS <run_id>`.
+4. For **Disparar**, select an active workflow and a real branch/tag (defaults to the provider-observed default branch). Inputs are optional and collapsed by default; open the JSON field only for workflows that require them.
+5. Review the repository, workflow/run and selected ref in the confirmation dialog, then press the matching action button once. No numeric phrase or hash needs to be typed.
+6. For cancel/rerun, the same short visual confirmation is shown; the app re-reads the exact run and checks its ID, SHA and current status immediately before the request.
 7. Read `REQUEST_ACCEPTED` / `PROVIDER_DENIED` receipt. Use **Atualizar** or **Ver execução/logs** to read later provider state. HTTP 204/201 proves only accepted request, never terminal success.
-8. A typed confirmation and current repository/reference match are mandatory. A fresh provider GET binds workflow ID or run ID, exact SHA and status. Repo selection cannot be set to arbitrary third-party URL; device session owner guard applies before every mutation.
+8. An explicit second tap in the review dialog is mandatory. Dispatch is bound to the displayed repository and ref. Cancel/rerun is bound to the selected provider run ID and the fresh run SHA/status; changing the ref does not unnecessarily block a selected run action. Repo selection cannot be set to arbitrary third-party URL; device session owner guard applies before every mutation.
 
 ## Gate and authority
 
@@ -33,7 +33,7 @@ This UI has no global cancel-all, mass dispatch, workflow deletion, release publ
 - `app/src/main/kotlin/com/rafgittools/data/github/ActionsControlModels.kt`: source model + pure refusal policy.
 - `app/src/main/kotlin/com/rafgittools/data/github/GithubApiService.kt`: 3 reads and 4 writes via authenticated Retrofit/HTTPS.
 - `app/src/main/kotlin/com/rafgittools/ui/screens/actions/ActionsControlViewModel.kt`: single-flight, preflight, receipts, no background polling.
-- `app/src/main/kotlin/com/rafgittools/ui/screens/actions/ActionsControlScreen.kt`: Compose dashboard, explicit phrase confirmation and GitHub logs links.
+- `app/src/main/kotlin/com/rafgittools/ui/screens/actions/ActionsControlScreen.kt`: Compose dashboard, concise explicit visual confirmation, optional collapsed JSON inputs and GitHub logs links.
 - `app/src/main/kotlin/com/rafgittools/ActionsControlActivity.kt` + `AndroidManifest.xml`: independent Android launcher.
 - `app/src/main/kotlin/com/rafgittools/ui/screens/home/HomeScreen.kt` + `MainActivity.kt`: primary Home entry.
 - `app/src/test/kotlin/com/rafgittools/data/github/ActionsControlPolicyTest.kt` and `tests/test_actions_control_screen_contract.py`: falsifiers.
