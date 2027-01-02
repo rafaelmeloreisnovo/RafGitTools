@@ -1,0 +1,56 @@
+{
+  "schema": "rafgittools.context_reconstruction_seed.v1",
+  "seed_id": "MU-RAFGITTOOLS-ROADMAP-S3",
+  "parent_seed_id": "MU-RAFGITTOOLS-ROADMAP-S2",
+  "created_at": "2027-01-02T01:14:23.369Z",
+  "intent": "Reconstruct the bounded roadmap reconciliation and falsify stale delivery-map acceptance without promoting runtime claims.",
+  "repo": "rafaelmeloreisnovo/RafGitTools",
+  "ref": "d0c346431612025256ea0e79c9fcc08098f6c6a5",
+  "route_id": "NEXT_BEST_GATE",
+  "current_state_ref": {
+    "kind": "github_path",
+    "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/d0c346431612025256ea0e79c9fcc08098f6c6a5/docs/RAFGITTOOLS_CURRENT_STATE.md"
+  },
+  "source_refs": [
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/d0c346431612025256ea0e79c9fcc08098f6c6a5/configs/rafgittools-delivery-map.v1.json"
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/d0c346431612025256ea0e79c9fcc08098f6c6a5/scripts/validate_delivery_map.py"
+    },
+    {
+      "kind": "github_path",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/blob/d0c346431612025256ea0e79c9fcc08098f6c6a5/tests/test_validate_delivery_map.py"
+    }
+  ],
+  "authority": "RafGitTools AGENTS.md at bound ref; Mapa governs federated state; draft PR 877 only",
+  "execution_target": "Add an independent negative fixture for stale or fabricated evidence without weakening historical snapshot support; preserve originals and rollback by successor.",
+  "evidence_refs": [
+    {
+      "kind": "commit",
+      "locator": "d0c346431612025256ea0e79c9fcc08098f6c6a5",
+      "note": "Provider checks: 10 success, 16 skipped, zero failed; Android skipped. No inheritance to successor."
+    },
+    {
+      "kind": "artifact",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/actions/runs/53133453939/artifacts/18399347151",
+      "note": "Historical main devDebug archive digest provider-reported, not APK byte hash."
+    },
+    {
+      "kind": "other",
+      "locator": "https://github.com/rafaelmeloreisnovo/RafGitTools/pull/877",
+      "note": "Draft, mergeable at observation; no merge authorization."
+    }
+  ],
+  "gaps": [
+    "DOC_CODE_DRIFT: delivery map historical 2026-09-18; validator lacks freshness and evidence binding checks by source inspection; negative fixture not executed",
+    "EVIDENCE_NOT_RECOVERED: HomeAuthHydrationTest individual report",
+    "ACCESS_BLOCKED_EXISTING_REFERENCE: effective main rulesets",
+    "NOT_EXECUTED_THIS_TURN: device and signed release",
+    "HISTORICAL_NEGATIVE: four Dependabot failures on main"
+  ],
+  "next": "Run producer validator with isolated stale/fabricated evidence fixture; distinguish historical validity from current evidence; then patch only if falsified and re-run exact-head CI.",
+  "claim_allowed": false
+}
