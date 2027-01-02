@@ -67,6 +67,7 @@ fun HomeScreen(
     onNavigateToAuth: () -> Unit = {},
     onNavigateToRepository: (GithubRepository) -> Unit = {},
     onNavigateToLocalRepo: (String) -> Unit = {},
+    onNavigateToLocalRepositoryManager: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
@@ -105,6 +106,9 @@ fun HomeScreen(
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 actions = {
+                    IconButton(onClick = onNavigateToAgentWorkspace) {
+                        Icon(Icons.Default.AccountTree, contentDescription = "Agent Workspace")
+                    }
                     IconButton(onClick = onNavigateToActions) {
                         Icon(Icons.Default.PlayArrow, contentDescription = "Raf Actions")
                     }
@@ -203,6 +207,7 @@ fun HomeScreen(
                     onNavigateToAuth = onNavigateToAuth,
                     onRepositoryClick = onNavigateToRepository,
                     onLocalRepositoryClick = onNavigateToLocalRepo,
+                    onNavigateToLocalRepositoryManager = onNavigateToLocalRepositoryManager,
                     onRunGithubTest = viewModel::runGithubConnectivityTest,
                     onCreateRemoteReceipt = viewModel::createRemoteConnectivityReceipt,
                     onPublishPrivateProcessingReceipt = viewModel::publishPrivateProcessingReceipt,
@@ -232,6 +237,7 @@ private fun SourceDashboard(
     onNavigateToAuth: () -> Unit,
     onRepositoryClick: (GithubRepository) -> Unit,
     onLocalRepositoryClick: (String) -> Unit,
+    onNavigateToLocalRepositoryManager: () -> Unit,
     onRunGithubTest: () -> Unit,
     onCreateRemoteReceipt: () -> Unit,
     onPublishPrivateProcessingReceipt: (
@@ -332,7 +338,8 @@ private fun SourceDashboard(
                 githubRepositories = remoteRepositories,
                 githubProfile = githubProfile,
                 listingComplete = remoteListingComplete,
-                onRepositoryClick = onLocalRepositoryClick
+                onRepositoryClick = onLocalRepositoryClick,
+                onManageRepositories = onNavigateToLocalRepositoryManager
             )
             HomeViewModel.HomeTab.DRIVE -> DriveWorkspace(
                 privateRepositories = scopedRepositories.filter { it.isPrivate },
@@ -1670,13 +1677,20 @@ private fun LocalRepositoryList(
     githubRepositories: List<GithubRepository>,
     githubProfile: String?,
     listingComplete: Boolean,
-    onRepositoryClick: (String) -> Unit
+    onRepositoryClick: (String) -> Unit,
+    onManageRepositories: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        item {
+            OutlinedButton(
+                onClick = onManageRepositories,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Gerenciar repositórios locais e clonar") }
+        }
         item {
             LocalGithubInventoryCard(githubRepositories, githubProfile, listingComplete)
         }
