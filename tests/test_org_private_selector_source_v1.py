@@ -38,8 +38,11 @@ class OrganizationPrivateSourceContract(unittest.TestCase):
         self.assertIn("GithubOwnerScope.filter(remoteRepositories, selectedOwner)", home)
         # Drive now uses its own existing Google Drive permission; it must not
         # promote GitHub private-repo targets or pass unfiltered repository lists.
-        self.assertIn("HomeViewModel.HomeTab.DRIVE, HomeViewModel.HomeTab.LOCAL ->", home)
+        self.assertIn("HomeViewModel.HomeTab.LOCAL -> LocalRepositoryList(", home)
+        self.assertIn("HomeViewModel.HomeTab.DRIVE -> DriveWorkspace(", home)
+        self.assertNotIn("HomeViewModel.HomeTab.DRIVE, HomeViewModel.HomeTab.LOCAL ->", home)
         self.assertIn("GoogleDriveCloudCard()", home)
+        self.assertIn("DriveBridgeContent(", home)
         self.assertNotIn("privateRepositories = remoteRepositories", home)
         self.assertIn("canWriteDiagnosticReceipt = selectedOwner == null ||", home)
 
