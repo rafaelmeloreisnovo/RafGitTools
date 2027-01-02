@@ -54,10 +54,9 @@ import java.security.MessageDigest
 /**
  * Main source dashboard.
  *
- * GitHub is one source, Google Drive is a source bridge, and Local is the
- * staging/workbench layer. Drive uses Android's Storage Access Framework so
- * the user's Google account stays under the system/Drive provider; RafGitTools
- * never asks for a Google password.
+ * GitHub, Local and Drive are separate source/workbench surfaces. The primary
+ * Drive tab uses Google Drive REST with Google AuthorizationClient; the optional
+ * SAF intake remains a distinct, explicitly selected workflow.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -286,11 +285,21 @@ private fun SourceDashboard(
                 }
             )
         }
-        TabRow(selectedTabIndex = if (activeTab == HomeViewModel.HomeTab.LOCAL) 1 else activeTab.ordinal) {
+        val sourceTabIndex = when (activeTab) {
+            HomeViewModel.HomeTab.REMOTE -> 0
+            HomeViewModel.HomeTab.LOCAL -> 1
+            HomeViewModel.HomeTab.DRIVE -> 2
+        }
+        TabRow(selectedTabIndex = sourceTabIndex) {
             Tab(
                 selected = activeTab == HomeViewModel.HomeTab.REMOTE,
                 onClick = { onTabSelected(HomeViewModel.HomeTab.REMOTE) },
                 text = { Text("GitHub (${scopedRepositories.size})", maxLines = 1) }
+            )
+            Tab(
+                selected = activeTab == HomeViewModel.HomeTab.LOCAL,
+                onClick = { onTabSelected(HomeViewModel.HomeTab.LOCAL) },
+                text = { Text("Local (${localRepositories.size})", maxLines = 1) }
             )
             Tab(
                 selected = activeTab == HomeViewModel.HomeTab.DRIVE,
@@ -318,13 +327,62 @@ private fun SourceDashboard(
                     GithubDisconnectedContent(onNavigateToAuth)
                 }
             }
-            HomeViewModel.HomeTab.DRIVE, HomeViewModel.HomeTab.LOCAL -> {
-                // Keep cloud folder listing scrollable on small Motorola screens.
-                // Cloud Drive REST is primary. The legacy SAF scanner remains separate.
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    GoogleDriveCloudCard()
-                }
+            HomeViewModel.HomeTab.LOCAL -> LocalRepositoryList(
+                repositories = localRepositories,
+                githubRepositories = remoteRepositories,
+                githubProfile = githubProfile,
+                listingComplete = remoteListingComplete,
+                onRepositoryClick = onLocalRepositoryClick
+            )
+            HomeViewModel.HomeTab.DRIVE -> DriveWorkspace(
+                privateRepositories = scopedRepositories.filter { it.isPrivate },
+                publishState = privateProcessingPublishState,
+                onPublishReceipt = onPublishPrivateProcessingReceipt,
+                onPublishManifold = onPublishManifold,
+                onBuildPrivateGitHubIndex = onBuildPrivateGitHubIndex
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun DriveWorkspace(
+    privateRepositories: List<GithubRepository>,
+    publishState: PrivateProcessingPublishState,
+    onPublishReceipt: (GithubRepository, Long, String, String, CorpusIntakeResult) -> Unit,
+    onPublishManifold: suspend (GithubRepository, ConversationManifoldPublication.Plan, String, android.content.ContentResolver) -> Result<ConversationManifoldPublication.Published>,
+    onBuildPrivateGitHubIndex: suspend (GithubRepository) -> Result<PrivateGitHubTreeIndexGate.Snapshot>
+) {
+    var selectedSection by rememberSaveable { mutableIntStateOf(0) }
+
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = selectedSection.coerceIn(0, 1)) {
+            Tab(
+                selected = selectedSection == 0,
+                onClick = { selectedSection = 0 },
+                text = { Text("Nuvem · API") }
+            )
+            Tab(
+                selected = selectedSection == 1,
+                onClick = { selectedSection = 1 },
+                text = { Text("Arquivos e processamento") }
+            )
+        }
+        when (selectedSection) {
+            0 -> Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            ) {
+                GoogleDriveCloudCard()
             }
+            else -> DriveBridgeContent(
+                privateRepositories = privateRepositories,
+                publishState = publishState,
+                onPublishReceipt = onPublishReceipt,
+                onPublishManifold = onPublishManifold,
+                onBuildPrivateGitHubIndex = onBuildPrivateGitHubIndex,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -360,7 +418,8 @@ private fun DriveBridgeContent(
     publishState: PrivateProcessingPublishState,
     onPublishReceipt: (GithubRepository, Long, String, String, CorpusIntakeResult) -> Unit,
     onPublishManifold: suspend (GithubRepository, ConversationManifoldPublication.Plan, String, android.content.ContentResolver) -> Result<ConversationManifoldPublication.Published>,
-    onBuildPrivateGitHubIndex: suspend (GithubRepository) -> Result<PrivateGitHubTreeIndexGate.Snapshot>
+    onBuildPrivateGitHubIndex: suspend (GithubRepository) -> Result<PrivateGitHubTreeIndexGate.Snapshot>,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -515,7 +574,7 @@ private fun DriveBridgeContent(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
