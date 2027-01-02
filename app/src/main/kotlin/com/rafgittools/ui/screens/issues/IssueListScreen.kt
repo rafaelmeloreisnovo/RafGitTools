@@ -32,6 +32,8 @@ fun IssueListScreen(
     onNavigateBack: () -> Unit = {},
     onIssueClick: (GithubIssue) -> Unit = {},
     onCreateIssue: () -> Unit = {},
+    onNavigateToPullRequests: () -> Unit = {},
+    onNavigateToReleases: () -> Unit = {},
     onNavigateToWebhooks: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,6 +78,14 @@ fun IssueListScreen(
                         expanded = showOverflowMenu,
                         onDismissRequest = { showOverflowMenu = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text("Pull requests") },
+                            onClick = { showOverflowMenu = false; onNavigateToPullRequests() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Releases") },
+                            onClick = { showOverflowMenu = false; onNavigateToReleases() }
+                        )
                         DropdownMenuItem(
                             text = { Text("Webhooks") },
                             leadingIcon = { Icon(Icons.Default.Webhook, null) },
