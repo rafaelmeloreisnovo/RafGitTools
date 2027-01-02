@@ -1,0 +1,35 @@
+name: START Python deterministic tests
+on:
+  workflow_call:
+    inputs:
+      execution_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  python_tests:
+    name: '03 · Python / deterministic tests'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.execution_sha }}
+          persist-credentials: false
+      - name: Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Run unittest discovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Check enumeration custody tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/test_audit_commit_checks.py -v
