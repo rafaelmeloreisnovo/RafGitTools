@@ -66,6 +66,12 @@ class GoogleDriveCloudRepository(
             return id
         }
 
+        internal fun requireWritableDestination(destination: Selection) {
+            require(destination.id != "root" && destination.canAddChildren == true) {
+                "BLOCKED_DRIVE_DESTINATION_NOT_WRITABLE"
+            }
+        }
+
         internal fun checkedName(name: String): String {
             // Google Drive permits punctuation, slash and newline in file names.
             // Never reject a valid folder just because it cannot be a local path.
@@ -99,7 +105,11 @@ class GoogleDriveCloudRepository(
     }
 
     data class Page(val items: List<Item>, val next: String?)
-    data class Selection(val id: String, val name: String)
+    data class Selection(
+        val id: String,
+        val name: String,
+        val canAddChildren: Boolean? = null
+    )
     data class Receipt(val folderName: String, val records: Int, val shards: Int, val manifestSha256: String)
 
     private fun endpoint(path: String): HttpUrl =
@@ -384,6 +394,7 @@ class GoogleDriveCloudRepository(
         source: Selection,
         destination: Selection
     ): Receipt = withContext(Dispatchers.IO) {
+        requireWritableDestination(destination)
         val rows = inventory(token, source) // scan FIRST; incomplete inventory does not write
         val runName = "HYPERATLAS_CLOUD_V1_" + UUID.randomUUID().toString()
         val runId = newFolder(token, destination.id, runName)
