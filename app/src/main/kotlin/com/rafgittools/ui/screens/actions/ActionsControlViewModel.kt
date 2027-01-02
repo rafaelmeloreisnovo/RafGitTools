@@ -96,7 +96,7 @@ class ActionsControlViewModel @Inject constructor(
         }
     }
 
-    /** Called only after explicit UI phrase confirmation; never on screen load. */
+    /** Called only after the user confirms the selected operation in the UI. */
     fun mutate(operation: ActionsMutation, targetId: Long, inputsJson: String = "{}") {
         val snapshot = _state.value
         if (snapshot.busy || targetId <= 0 || !ActionsControlPolicy.repositoryAllowed(snapshot.repository)) return
