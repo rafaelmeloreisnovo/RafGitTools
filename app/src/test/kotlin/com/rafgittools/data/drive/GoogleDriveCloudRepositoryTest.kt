@@ -58,6 +58,21 @@ class GoogleDriveCloudRepositoryTest {
         }
     }
 
+    @Test fun indexDestinationMustBeExplicitlyWritableAndNonRoot() {
+        GoogleDriveCloudRepository.requireWritableDestination(
+            GoogleDriveCloudRepository.Selection("folder-1", "Writable", true)
+        )
+        for (destination in listOf(
+            GoogleDriveCloudRepository.Selection("folder-2", "Read only", false),
+            GoogleDriveCloudRepository.Selection("folder-3", "Unknown", null),
+            GoogleDriveCloudRepository.Selection("root", "Meu Drive", true)
+        )) {
+            assertThrows(IllegalArgumentException::class.java) {
+                GoogleDriveCloudRepository.requireWritableDestination(destination)
+            }
+        }
+    }
+
     @Test fun restrictedDriveScopeIsAnExplicitAuthorizationBoundary() {
         assertEquals("https://www.googleapis.com/auth/drive", GoogleDriveCloudRepository.SCOPE)
         assertEquals(5000, GoogleDriveCloudRepository.MAX_DOCUMENTS)
