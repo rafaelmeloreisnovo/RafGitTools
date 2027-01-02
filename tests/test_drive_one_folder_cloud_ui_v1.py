@@ -31,7 +31,7 @@ class DriveOneFolderCloudUiTests(unittest.TestCase):
         self.assertNotIn("HomeViewModel.HomeTab.DRIVE, HomeViewModel.HomeTab.LOCAL ->", home)
         self.assertIn("GoogleDriveCloudCard()", home)
         self.assertIn("DriveBridgeContent(", home)
-        self.assertIn('Tab(selectedTabIndex = selectedSection.coerceIn(0, 1))', home)
+        self.assertIn('TabRow(selectedTabIndex = selectedSection.coerceIn(0, 1))', home)
         self.assertIn("GoogleDriveCloudCard()", setup)
         self.assertNotIn("DriveFirstRunIndexCard()", home.split("private fun DriveBridgeContent", 1)[0])
         self.assertNotIn("DriveFirstRunIndexCard()", setup)
